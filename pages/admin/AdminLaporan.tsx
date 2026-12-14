@@ -4,8 +4,11 @@ import * as XLSX from 'xlsx';
 import Header from '../../components/Header';
 import StatCard from '../../components/StatCard';
 import { CreditCardIcon, ChartBarIcon, DownloadIcon } from '../../components/icons/Icons';
-import { getKeuangan, getUploadedMonths, getLaporanBulananForAll } from '../../services/keuanganService';
+import { getKeuangan, getKeuanganByNoAnggota, getUploadedMonths, getLaporanBulananForAll, recalculateMemberFinancialDataFromMonth } from '../../services/keuanganService';
 import { Keuangan } from '../../types';
+import TablePagination from '../../components/TablePagination';
+
+const PAGE_SIZE = 10;
 
 const AdminLaporan: React.FC = () => {
     const [keuanganList, setKeuanganList] = useState<Keuangan[]>([]);
@@ -15,6 +18,9 @@ const AdminLaporan: React.FC = () => {
     const [availableMonths, setAvailableMonths] = useState<string[]>([]);
     const [selectedMonth, setSelectedMonth] = useState<string>('latest');
     const [sortOption, setSortOption] = useState('no_anggota_asc');
+    const [recalculatingMember, setRecalculatingMember] = useState<string | null>(null);
+    const [recalculationNotice, setRecalculationNotice] = useState<{ memberNo: string; type: 'success' | 'error' | 'info'; text: string } | null>(null);
+    const [currentPage, setCurrentPage] = useState(1);
 
 
     useEffect(() => {
@@ -32,6 +38,63 @@ const AdminLaporan: React.FC = () => {
         };
         fetchData();
     }, []);
+
+    const handleRecalculateMember = async (item: Keuangan) => {
+        const period = selectedMonth === 'latest' ? item.periode : selectedMonth;
+        if (!period) {
+            setRecalculationNotice({
+                memberNo: item.no_anggota,
+                type: 'error',
+                text: 'Periode laporan tidak tersedia untuk direkalkulasi.',
+            });
+            return;
+        }
+
+        setRecalculatingMember(item.no_anggota);
+        setRecalculationNotice(null);
+        try {
+            const updatedPeriods = await recalculateMemberFinancialDataFromMonth(
+                item.no_anggota,
+                period,
+                selectedMonth !== 'latest'
+            );
+            if (updatedPeriods.length === 0) {
+                setRecalculationNotice({
+                    memberNo: item.no_anggota,
+                    type: 'info',
+                    text: `Tidak ada log unggahan untuk periode ${period}. Data laporan tidak diubah.`,
+                });
+                return;
+            }
+
+            const refreshedData = await getKeuanganByNoAnggota(item.no_anggota);
+            if (!refreshedData) {
+                setRecalculationNotice({
+                    memberNo: item.no_anggota,
+                    type: 'error',
+                    text: 'Rekalkulasi selesai, tetapi laporan terkini gagal dimuat ulang.',
+                });
+                return;
+            }
+
+            setKeuanganList(currentList => currentList.map(member =>
+                member.no_anggota === item.no_anggota ? refreshedData : member
+            ));
+            setRecalculationNotice({
+                memberNo: item.no_anggota,
+                type: 'success',
+                text: `${updatedPeriods.length} periode berhasil direkalkulasi.`,
+            });
+        } catch (error) {
+            setRecalculationNotice({
+                memberNo: item.no_anggota,
+                type: 'error',
+                text: error instanceof Error ? error.message : 'Gagal melakukan rekalkulasi laporan.',
+            });
+        } finally {
+            setRecalculatingMember(null);
+        }
+    };
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
@@ -199,6 +262,12 @@ const AdminLaporan: React.FC = () => {
         [sortedList, searchTerm]
     );
 
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, sortOption, selectedMonth]);
+
+    const visibleKeuangan = filteredKeuangan.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
     const CurrencyCell: React.FC<{ amount: number; defaultColor?: string; className?: string }> = ({ amount, defaultColor = 'text-dark', className = '' }) => {
         const isNegative = amount < 0;
         const colorClass = isNegative ? 'text-red-500' : defaultColor;
@@ -230,21 +299,32 @@ const AdminLaporan: React.FC = () => {
                 <StatCard title="Total Pinjaman Keseluruhan" value={formatCurrency(summaryData.totalPinjaman)} icon={<ChartBarIcon className="w-6 h-6" />} iconBgColor="bg-accent" />
             </div>
 
-            <div className="bg-surface p-4 sm:p-6 rounded-xl">
-                <div className="flex flex-col gap-3 mb-4">
-                    <h2 className="text-base sm:text-lg md:text-xl font-bold text-dark">Rincian Keuangan Anggota</h2>
-                    <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch gap-2 sm:gap-3">
+            <section className="page-section">
+                <div className="page-section-heading">
+                    <div>
+                         <h2>Rincian Keuangan Anggota</h2>
+                         <p>Pilih periode, cari anggota, dan tinjau posisi keuangan terkini.</p>
+                    </div>
+                    <span className="page-section-count">{filteredKeuangan.length.toLocaleString('id-ID')} anggota</span>
+                </div>
+                    <div className="page-toolbar">
+                         <label className="toolbar-search">
+                             <span className="sr-only">Cari anggota pada laporan</span>
                         <input
-                            type="text"
+                             type="search"
                             placeholder="Cari nama / no. anggota"
-                            className="bg-zinc-800 rounded-lg px-3 py-2 w-full sm:w-52 focus:ring-1 focus:ring-primary text-dark text-sm"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
+                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                             <circle cx="11" cy="11" r="7" />
+                             <path d="m20 20-4-4" />
+                         </svg>
+                         </label>
                          <select
                             value={sortOption}
                             onChange={(e) => setSortOption(e.target.value)}
-                            className="bg-zinc-800 rounded-lg px-3 py-2 w-full sm:w-auto focus:ring-1 focus:ring-primary text-dark text-sm"
+                             className="toolbar-select"
                         >
                             <option value="no_anggota_asc">Urutkan No. Anggota (A-Z)</option>
                             <option value="no_anggota_desc">Urutkan No. Anggota (Z-A)</option>
@@ -258,7 +338,7 @@ const AdminLaporan: React.FC = () => {
                         <select
                             value={selectedMonth}
                             onChange={(e) => setSelectedMonth(e.target.value)}
-                            className="bg-zinc-800 rounded-lg px-3 py-2 w-full sm:w-auto focus:ring-1 focus:ring-primary text-dark text-sm"
+                            className="toolbar-select"
                             disabled={isLoading}
                         >
                              {availableMonths.length > 0 ? availableMonths.map(renderMonthOption) : <option>Memuat...</option>}
@@ -266,14 +346,14 @@ const AdminLaporan: React.FC = () => {
                          <button
                             onClick={handleDownload}
                             disabled={isDownloading || isLoading}
-                            className="flex items-center justify-center gap-2 bg-green-600 text-white px-3 py-2 rounded-lg font-semibold hover:bg-green-700 transition-colors disabled:bg-zinc-700 disabled:cursor-not-allowed text-sm whitespace-nowrap"
+                            className="btn-success flex items-center justify-center gap-2"
                         >
                             <DownloadIcon className="w-4 h-4" />
                             {isDownloading ? 'Menyiapkan...' : 'Download Laporan'}
                         </button>
                     </div>
-                </div>
-                <div className="overflow-x-auto -mx-4 sm:mx-0">
+                <div className="table-shell">
+                <div className="overflow-x-auto">
                     {isLoading ? <p className="px-4 py-6 text-sm">Memuat data laporan...</p> : (
                         <table className="min-w-full text-xs sm:text-sm text-left text-gray-text">
                             <thead className="text-[11px] sm:text-xs text-gray-text uppercase border-b border-zinc-800">
@@ -284,10 +364,11 @@ const AdminLaporan: React.FC = () => {
                                     <th scope="col" className="px-3 py-3 sm:px-4 font-semibold text-right">Simpanan Wajib</th>
                                     <th scope="col" className="px-3 py-3 sm:px-4 font-semibold text-right">Total Simpanan</th>
                                     <th scope="col" className="px-3 py-3 sm:px-4 font-semibold text-right">Total Pinjaman</th>
+                                    <th scope="col" className="px-3 py-3 sm:px-4 font-semibold text-center">AKSI</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredKeuangan.length > 0 ? filteredKeuangan.map((item) => (
+                                {visibleKeuangan.length > 0 ? visibleKeuangan.map((item) => (
                                     <tr key={item.no_anggota} className="hover:bg-zinc-800/50 transition-colors">
                                         <td className="px-3 py-3 sm:px-4 font-medium text-dark">
                                             <Link to={`/admin/keuangan/${item.no_anggota}`} className="text-primary hover:underline">
@@ -299,10 +380,35 @@ const AdminLaporan: React.FC = () => {
                                         <CurrencyCell amount={item.akhir_simpanan_wajib} />
                                         <CurrencyCell amount={item.jumlah_total_simpanan} defaultColor="text-primary" className="font-semibold" />
                                         <CurrencyCell amount={item.jumlah_total_pinjaman} defaultColor="text-accent" className="font-semibold" />
+                                        <td className="px-3 py-3 sm:px-4 text-center">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRecalculateMember(item)}
+                                                disabled={recalculatingMember !== null || (!item.periode && selectedMonth === 'latest')}
+                                                className="inline-flex items-center justify-center bg-primary text-black px-3 py-2 rounded-lg text-xs font-semibold hover:bg-primary-dark disabled:bg-zinc-700 disabled:text-gray-text whitespace-nowrap"
+                                            >
+                                                {recalculatingMember === item.no_anggota ? 'Memproses...' : 'Update & Rekalkulasi'}
+                                            </button>
+                                            {recalculationNotice?.memberNo === item.no_anggota && (
+                                                <p
+                                                    role="status"
+                                                    aria-live="polite"
+                                                    className={`mt-2 text-xs ${
+                                                        recalculationNotice.type === 'success'
+                                                            ? 'text-secondary'
+                                                            : recalculationNotice.type === 'error'
+                                                                ? 'text-red-400'
+                                                                : 'text-amber-400'
+                                                    }`}
+                                                >
+                                                    {recalculationNotice.text}
+                                                </p>
+                                            )}
+                                        </td>
                                     </tr>
                                 )) : (
                                     <tr>
-                                        <td colSpan={6} className="text-center py-10 text-gray-text px-4">
+                                        <td colSpan={7} className="text-center py-10 text-gray-text px-4">
                                             Tidak ada data keuangan yang cocok dengan pencarian Anda.
                                         </td>
                                     </tr>
@@ -311,7 +417,16 @@ const AdminLaporan: React.FC = () => {
                         </table>
                     )}
                 </div>
-            </div>
+                {!isLoading && (
+                    <TablePagination
+                        currentPage={currentPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={filteredKeuangan.length}
+                        onPageChange={setCurrentPage}
+                    />
+                )}
+                </div>
+            </section>
         </div>
     );
 };

@@ -122,8 +122,8 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
     );
 
     return (
-        <div className="bg-slate-100 rounded-md mt-1">
-            <div className="flex items-center flex-wrap gap-1 p-2 bg-slate-100 rounded-t-md">
+        <div className="rich-text-editor mt-1">
+            <div className="rich-text-toolbar flex items-center flex-wrap gap-1 p-2">
                 <ToolbarButton onClick={(e) => handleFormat(e, 'bold')} title="Bold">
                     <BoldIcon />
                 </ToolbarButton>
@@ -170,7 +170,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
                         setSelectedImage(selection.anchorNode as HTMLImageElement);
                      }
                 }}
-                className="prose min-h-[200px] w-full max-w-none p-3 focus:outline-none bg-white text-dark rounded-b-md"
+                className="rich-text-content prose w-full max-w-none focus:outline-none bg-white text-dark"
             />
             <input
                 type="file"

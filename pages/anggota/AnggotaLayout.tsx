@@ -1,14 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import BottomNavBar from '../../components/BottomNavBar';
+import { Menu } from 'lucide-react';
+import Sidebar from '../../components/Sidebar';
+import { LayoutUiProvider } from '../../context/LayoutUiContext';
 import { useAuth } from '../../context/AuthContext';
 import { getMaintenanceMode } from '../../services/pengaturanService';
 
 const AnggotaLayout: React.FC = () => {
   const { user } = useAuth();
+  const [isSidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [maintenance, setMaintenance] = useState<{ enabled: boolean; message?: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkMessage, setCheckMessage] = useState('');
+  const toggleSidebar = () => {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      setMobileMenuOpen(open => !open);
+    } else {
+      setSidebarCollapsed(collapsed => !collapsed);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -72,14 +83,29 @@ const AnggotaLayout: React.FC = () => {
   }
 
   return (
+    <LayoutUiProvider value={{ toggleSidebar }}>
     <div className="bg-background min-h-screen text-dark">
+      <Sidebar
+        isCollapsed={isSidebarCollapsed}
+        toggleSidebar={() => setSidebarCollapsed(collapsed => !collapsed)}
+        isMobileOpen={isMobileMenuOpen}
+        onMobileClose={() => setMobileMenuOpen(false)}
+      />
       <div className="relative flex-1">
-        <main className="flex-1 p-3 sm:p-4 md:p-8 pb-24 sm:pb-28">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className="mobile-menu-toggle"
+          aria-label="Buka menu"
+        >
+          <Menu size={20} />
+        </button>
+        <main className={`app-main ${isSidebarCollapsed ? 'app-main--collapsed' : 'app-main--expanded'}`}>
           <Outlet />
         </main>
       </div>
-      <BottomNavBar />
     </div>
+    </LayoutUiProvider>
   );
 };
 

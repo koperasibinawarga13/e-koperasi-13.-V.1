@@ -1,13 +1,16 @@
-const CACHE_NAME = 'e-koperasi-cache-v47';
+const CACHE_NAME = 'e-koperasi-cache-v49';
 const appUrl = path => new URL(path, self.registration.scope).href;
 
 const STATIC_ASSETS = [
   appUrl(''),
   appUrl('index.html'),
   appUrl('manifest.json'),
-  appUrl('icons/logo-bina-warga.svg'),
-  appUrl('icon-192x192.png'),
-  appUrl('icon-512x512.png')
+  appUrl('icons/e-koperasi-mark.svg'),
+  appUrl('icon-192.png'),
+  appUrl('icon-512.png'),
+  appUrl('icon-192-maskable.png'),
+  appUrl('icon-512-maskable.png'),
+  appUrl('apple-touch-icon.png')
 ];
 
 self.addEventListener('install', event => {
@@ -55,7 +58,7 @@ self.addEventListener('fetch', event => {
           })
           .catch(() => {
             if (req.destination === 'image') {
-              return caches.match(appUrl('icons/logo-bina-warga.svg')) || caches.match(appUrl('icon-192x192.png'));
+              return caches.match(appUrl('icons/e-koperasi-mark.svg')) || caches.match(appUrl('icon-192.png'));
             }
           })
       );

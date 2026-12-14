@@ -56,6 +56,10 @@ const UploadSection: React.FC<{
         onDrop,
         accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] },
         maxFiles: 1,
+        multiple: true,
+        onDragEnter: undefined,
+        onDragOver: undefined,
+        onDragLeave: undefined,
     });
 
     const handleUpload = async () => {
@@ -83,14 +87,14 @@ const UploadSection: React.FC<{
     }
 
     return (
-        <div className={`bg-surface p-6 ${hideTitle ? 'pt-0 rounded-b-xl' : 'rounded-xl'} mb-8`}>
+        <section className={`upload-section ${hideTitle ? 'upload-section--compact' : ''} mb-6`}>
             {!hideTitle && (
                 <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                     <h2 className="text-lg md:text-xl font-bold text-dark">{title}</h2>
                     {templateType && onDownloadTemplate && (
                         <button 
                             onClick={() => onDownloadTemplate(templateType)}
-                            className="flex items-center gap-2 bg-green-500/10 text-green-400 px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-green-500/20 transition-colors"
+                            className="btn-secondary"
                         >
                             <DownloadIcon className="w-4 h-4" />
                             <span>Download Template</span>
@@ -98,7 +102,7 @@ const UploadSection: React.FC<{
                     )}
                 </div>
             )}
-            <div className="mb-6 p-4 bg-zinc-800 rounded-lg">
+            <div className="upload-instructions">
                 <button 
                     onClick={() => setIsInstructionsVisible(!isInstructionsVisible)}
                     className="w-full flex justify-between items-center text-left"
@@ -115,12 +119,11 @@ const UploadSection: React.FC<{
             
             <div
                 {...getRootProps()}
-                className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors
-                    ${isDragActive ? 'border-primary bg-primary/10' : 'border-zinc-700 hover:border-primary'}`}
+                className={`upload-dropzone ${isDragActive ? 'is-active' : ''}`}
             >
                 <input {...getInputProps()} />
                 <div className="flex flex-col items-center">
-                    <UploadIcon className="w-12 h-12 text-zinc-600 mb-3" />
+                    <UploadIcon className="w-10 h-10 text-primary mb-3" />
                     <p className="text-gray-text">
                         Seret & jatuhkan file di sini, atau <span className="text-primary font-semibold">klik untuk memilih</span>
                     </p>
@@ -129,14 +132,14 @@ const UploadSection: React.FC<{
 
             {file && (
                 <div className="mt-6">
-                    <div className="p-3 bg-zinc-800 rounded-lg flex justify-between items-center">
+                    <div className="upload-file-row">
                         <span className="text-sm text-dark">{file.name}</span>
                         <button onClick={removeFile} disabled={disabled} className="text-red-500 hover:text-red-400 text-sm font-semibold disabled:text-zinc-600">Hapus</button>
                     </div>
                     <button
                         onClick={handleUpload}
                         disabled={disabled || status === 'processing'}
-                        className="w-full mt-4 bg-primary text-black py-3 px-4 rounded-lg font-semibold hover:bg-primary-dark transition-colors disabled:bg-zinc-700 disabled:text-zinc-400"
+                        className="btn-primary w-full mt-4"
                     >
                         {status === 'processing' ? 'Memproses...' : 'Mulai Unggah'}
                     </button>
@@ -146,9 +149,9 @@ const UploadSection: React.FC<{
             {status !== 'idle' && (
                  <div className="mt-6">
                     <ProgressBar progress={progress} />
-                    {status === 'success' && <p className="text-green-400 mt-2 text-center font-semibold">Proses unggah selesai! {result ? `${result.successCount} data berhasil diproses.` : ''}</p>}
+                    {status === 'success' && <p className="notice notice--success" role="status">Proses unggah selesai! {result ? `${result.successCount} data berhasil diproses.` : ''}</p>}
                     {status === 'error' && result && (
-                        <div className="text-red-400 mt-2 text-center font-semibold">
+                        <div className="notice notice--error" role="alert">
                             <p>Proses selesai dengan {result.errorCount} kesalahan.</p>
                              {result.successCount > 0 && <p className="text-green-400">{result.successCount} data berhasil diproses.</p>}
                              <details className="text-xs text-left mt-2 bg-red-500/10 p-2 rounded">
@@ -162,7 +165,7 @@ const UploadSection: React.FC<{
                     )}
                 </div>
             )}
-        </div>
+        </section>
     );
 };
 
@@ -520,7 +523,7 @@ const AdminUpload: React.FC = () => {
     };
 
     return (
-        <div>
+        <div className="upload-page">
             <Header title="Upload Data Massal" />
             <UploadSection 
                 title="1. Upload Data Anggota"
@@ -531,8 +534,8 @@ const AdminUpload: React.FC = () => {
                 onDownloadTemplate={handleDownloadTemplate}
             />
             
-            <div>
-                 <div className="bg-surface p-6 rounded-t-xl flex flex-wrap justify-between items-center gap-2">
+            <div className="upload-paired-section">
+                 <div className="upload-section upload-section--heading flex flex-wrap justify-between items-center gap-2">
                     <h2 className="text-lg md:text-xl font-bold text-dark">2. Upload Data Awal Keuangan</h2>
                     <button
                         onClick={() => setIsResetModalOpen(true)}
@@ -552,8 +555,8 @@ const AdminUpload: React.FC = () => {
                 />
             </div>
 
-             <div>
-                <div className="bg-surface p-6 rounded-t-xl flex flex-wrap justify-between items-center gap-2">
+              <div className="upload-paired-section">
+                 <div className="upload-section upload-section--heading flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h2 className="text-lg md:text-xl font-bold text-dark">3. Upload Data Transaksi Bulanan</h2>
                          <p className="text-sm text-gray-text mt-1">
@@ -580,7 +583,7 @@ const AdminUpload: React.FC = () => {
                     disabled={isUploading || !!isDeleting}
                 />
             </div>
-             <div className="mt-8 bg-surface p-6 rounded-xl">
+             <section className="page-section mt-6">
                 <div className="flex justify-between items-center mb-4">
                     <h2 className="text-lg md:text-xl font-bold text-dark">Riwayat Upload Transaksi Bulanan</h2>
                     <button
@@ -656,7 +659,7 @@ const AdminUpload: React.FC = () => {
                 ) : (
                     <p className="text-center text-gray-text py-4">Belum ada riwayat upload.</p>
                 )}
-            </div>
+            </section>
 
             <Modal
                 isOpen={isDeleteModalOpen}

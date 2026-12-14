@@ -123,26 +123,26 @@ const AdminKeuanganDetail: React.FC = () => {
 
 
     const DetailCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-        <div className="bg-surface p-6 rounded-xl border border-zinc-800 mb-8">
-            <h3 className="text-xl font-bold text-dark border-b border-zinc-800 pb-3 mb-4">{title}</h3>
+        <section className="financial-detail-card">
+            <h2>{title}</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4">
                 {children}
             </div>
-        </div>
+        </section>
     );
 
     const InfoItem: React.FC<{ label: string; value: string | number; isCurrency?: boolean }> = ({ label, value, isCurrency = true }) => {
         const isNegative = typeof value === 'number' && value < 0;
         return (
-            <div>
+            <div className="financial-info-item">
                 <p className="text-sm text-gray-text">{label}</p>
-                <p className={`font-semibold ${isNegative ? 'text-red-600' : 'text-dark'}`}>{isCurrency ? formatCurrency(value as number) : value}</p>
+                <p className={`financial-info-value ${isNegative ? 'text-red-600' : 'text-dark'}`}>{isCurrency ? formatCurrency(value as number) : value}</p>
             </div>
         );
     };
     
     if (isLoading && !data) { // Show initial loading screen
-        return <div className="p-8 text-center text-gray-text">Memuat rincian keuangan...</div>;
+        return <div><Header title="Laporan Keuangan" /><p className="table-empty-state">Memuat rincian keuangan...</p></div>;
     }
 
     if (!data) {
@@ -151,7 +151,7 @@ const AdminKeuanganDetail: React.FC = () => {
                 <Header title="Data Tidak Ditemukan" />
                 <div className="p-8 text-center text-gray-text">
                     <p>Data keuangan untuk anggota dengan nomor {no_anggota} tidak dapat ditemukan.</p>
-                    <Link to="/admin/laporan" className="mt-4 inline-flex items-center gap-2 text-primary hover:underline">
+                    <Link to="/admin/laporan" className="btn-secondary mt-4">
                         <ChevronLeftIcon className="w-4 h-4" />
                         Kembali ke Laporan
                     </Link>
@@ -162,14 +162,18 @@ const AdminKeuanganDetail: React.FC = () => {
 
     return (
         <div>
-            <div className="bg-surface p-4 rounded-lg mb-6 flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-lg sm:text-xl font-bold text-dark">{getPageTitle()}</h1>
-                <div className="flex items-center gap-4">
+            <Header title="Laporan Keuangan" />
+            <section className="detail-page-toolbar">
+                <div className="detail-page-heading">
+                    <h2>{getPageTitle()}</h2>
+                    <p>Nomor anggota: {data.no_anggota}</p>
+                </div>
+                <div className="detail-page-actions">
                     <select
                         id="month-select"
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
-                        className="w-48 bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary text-dark"
+                        className="toolbar-select"
                         disabled={isLoading || isRecalculating || availableMonths.length <= 1}
                     >
                         {(availableMonths.length > 0) ? 
@@ -181,16 +185,16 @@ const AdminKeuanganDetail: React.FC = () => {
                         type="button"
                         onClick={handleRecalculate}
                         disabled={isLoading || isRecalculating || !(selectedMonth === 'latest' ? data.periode : selectedMonth)}
-                        className="inline-flex items-center justify-center bg-primary text-black px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary-dark disabled:bg-zinc-700 disabled:text-gray-text"
+                        className="btn-primary"
                     >
                         {isRecalculating ? 'Memproses...' : 'Update & Rekalkulasi'}
                     </button>
-                    <Link to="/admin/laporan" className="inline-flex items-center gap-2 text-sm font-medium bg-zinc-700 px-4 py-2 rounded-lg hover:bg-zinc-600 transition-colors text-dark">
+                    <Link to="/admin/laporan" className="btn-secondary">
                         <ChevronLeftIcon className="w-5 h-5" />
                         Kembali
                     </Link>
                 </div>
-            </div>
+            </section>
 
             {recalculationNotice && (
                 <div

@@ -3,6 +3,7 @@ import Header from '../../components/Header';
 import { useAuth } from '../../context/AuthContext';
 import { AdminUser } from '../../types';
 import { getAdminById, updateAdmin } from '../../services/adminService';
+import { ShieldCheck, UserRound } from 'lucide-react';
 
 const AdminProfil: React.FC = () => {
     const { user } = useAuth();
@@ -128,18 +129,32 @@ const AdminProfil: React.FC = () => {
     return (
         <div>
             <Header title="Profil Admin" />
-            <div className="bg-surface p-6 rounded-xl shadow-md max-w-2xl mx-auto">
-                <form onSubmit={handleSave} className="space-y-6">
-                    <h3 className="text-lg font-medium text-dark pb-3">Informasi Akun</h3>
+            <section className="profile-page-grid">
+                <aside className="profile-summary-card">
+                    <div className="profile-summary-icon"><UserRound size={25} aria-hidden="true" /></div>
+                    <div>
+                        <h2>{profile.nama}</h2>
+                        <p>{profile.email}</p>
+                    </div>
+                    <span><ShieldCheck size={15} aria-hidden="true" /> Administrator</span>
+                </aside>
+                <section className="page-section profile-form-card">
+                <form onSubmit={handleSave}>
+                    <div className="page-section-heading">
+                        <div>
+                            <h2>Informasi Akun</h2>
+                            <p>Perbarui informasi kontak atau ganti password akun.</p>
+                        </div>
+                    </div>
                     
                     {message && (
-                        <div className={`p-3 rounded-md text-sm ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        <div className={`notice ${message.type === 'success' ? 'notice--success' : 'notice--error'}`} role="status">
                             {message.text}
                         </div>
                     )}
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         <div>
+                         <div className="form-field">
                             <label className="block text-sm font-medium text-gray-text">Nama Lengkap (Tidak dapat diubah)</label>
                             <input 
                                 type="text"
@@ -152,23 +167,26 @@ const AdminProfil: React.FC = () => {
                         <FormField label="Email" name="email" value={formData.email} onChange={handleChange} type="email" />
                     </div>
                     
-                    <h3 className="text-lg font-medium text-dark pb-3 pt-4">Ubah Password</h3>
+                    <section className="form-section">
+                    <h3>Ubah Password</h3>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField label="Password Baru" name="password" value={formData.password} onChange={handleChange} type="password" placeholder="Isi untuk mengubah" />
                         <FormField label="Konfirmasi Password Baru" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} type="password" placeholder="Ketik ulang password baru" />
                     </div>
 
-                    <div className="flex justify-end pt-4">
+                    </section>
+                    <div className="form-actions flex justify-end">
                         <button 
                             type="submit" 
                             disabled={isSaving}
-                            className="bg-primary text-white py-2 px-6 rounded-lg font-semibold hover:bg-primary-dark transition-colors disabled:bg-slate-400"
+                            className="btn-primary"
                         >
                             {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
                         </button>
                     </div>
                 </form>
-            </div>
+                </section>
+            </section>
         </div>
     );
 };

@@ -57,33 +57,33 @@ const AnggotaForm: React.FC<AnggotaFormProps> = ({ onSave, initialData }) => {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="anggota-form">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+                <div className="form-field">
                     <label htmlFor="no_anggota" className="block text-sm font-medium text-gray-text">No. Anggota</label>
                     <input type="text" name="no_anggota" id="no_anggota" value={formData.no_anggota} onChange={handleChange} required className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark" />
                 </div>
-                 <div>
+                 <div className="form-field">
                     <label htmlFor="nama" className="block text-sm font-medium text-gray-text">Nama Lengkap</label>
                     <input type="text" name="nama" id="nama" value={formData.nama} onChange={handleChange} required className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark" />
                 </div>
-                 <div>
+                 <div className="form-field">
                     <label htmlFor="password" className="block text-sm font-medium text-gray-text">Password</label>
                     <input type="password" name="password" id="password" value={formData.password} onChange={handleChange} placeholder={initialData ? 'Isi untuk mengubah' : 'Wajib diisi'} required={!initialData} className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark" />
                 </div>
-                <div>
+                <div className="form-field">
                     <label htmlFor="nik" className="block text-sm font-medium text-gray-text">NIK</label>
                     <input type="text" name="nik" id="nik" value={formData.nik} onChange={handleChange} required className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark" />
                 </div>
-                 <div>
+                 <div className="form-field">
                     <label htmlFor="email" className="block text-sm font-medium text-gray-text">Email</label>
                     <input type="email" name="email" id="email" value={formData.email} onChange={handleChange} required className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark" />
                 </div>
-                <div>
+                <div className="form-field">
                     <label htmlFor="no_telepon" className="block text-sm font-medium text-gray-text">No. Telepon</label>
                     <input type="tel" name="no_telepon" id="no_telepon" value={formData.no_telepon} onChange={handleChange} required className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark" />
                 </div>
-                <div>
+                <div className="form-field">
                     <label htmlFor="status" className="block text-sm font-medium text-gray-text">Status</label>
                     <select name="status" id="status" value={formData.status} onChange={handleChange} className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark">
                         <option value="Aktif">Aktif</option>
@@ -91,12 +91,12 @@ const AnggotaForm: React.FC<AnggotaFormProps> = ({ onSave, initialData }) => {
                     </select>
                 </div>
             </div>
-             <div>
+             <div className="form-field">
                 <label htmlFor="alamat" className="block text-sm font-medium text-gray-text">Alamat</label>
                 <textarea name="alamat" id="alamat" value={formData.alamat} onChange={handleChange} required rows={3} className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark"></textarea>
             </div>
-            <div className="flex justify-end pt-4">
-                <button type="submit" className="bg-primary text-black px-4 py-2 rounded-lg font-semibold hover:bg-primary-dark transition-colors">
+            <div className="form-actions flex justify-end">
+                <button type="submit" className="btn-primary">
                     Simpan
                 </button>
             </div>

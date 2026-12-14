@@ -63,8 +63,14 @@ const AdminRekapTransaksiManual: React.FC = () => {
             <Header title="Rekapitulasi Transaksi Manual" />
 
             {/* Filter Section */}
-            <div className="bg-surface p-6 rounded-xl mb-8 print:hidden">
-                <form onSubmit={handleGenerateReport} className="flex flex-wrap items-end gap-4">
+            <section className="page-section mb-6 print:hidden">
+                <div className="page-section-heading">
+                    <div>
+                        <h2>Filter Rekap Transaksi</h2>
+                        <p>Pilih admin dan periode untuk menampilkan total setoran tunai.</p>
+                    </div>
+                </div>
+                <form onSubmit={handleGenerateReport} className="page-toolbar">
                     <div>
                         <label htmlFor="periode" className="block text-sm font-medium text-gray-text">Periode Laporan</label>
                         <select
@@ -91,16 +97,16 @@ const AdminRekapTransaksiManual: React.FC = () => {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="bg-primary text-black px-6 py-2 rounded-lg font-semibold hover:bg-primary-dark disabled:bg-zinc-700"
+                        className="btn-primary"
                     >
                         {isLoading ? 'Memuat...' : 'Tampilkan Rekap'}
                     </button>
                 </form>
-            </div>
+            </section>
 
             {/* Report Section */}
             {rekapData && (
-                <div id="rekap-content" className="bg-surface p-6 rounded-xl">
+                <section id="rekap-content" className="page-section">
                     <div className="flex justify-between items-start mb-6">
                         <div>
                             <h2 className="text-xl font-bold text-dark">Rekapitulasi Transaksi Manual</h2>
@@ -109,17 +115,18 @@ const AdminRekapTransaksiManual: React.FC = () => {
                                 <strong>Periode:</strong> {formatPeriod(selectedPeriod)}
                             </p>
                         </div>
-                        <button onClick={handlePrint} className="flex items-center gap-2 bg-zinc-700 text-dark px-4 py-2 rounded-lg font-semibold hover:bg-zinc-600 print:hidden">
+                        <button onClick={handlePrint} className="btn-secondary print:hidden">
                             <PrintIcon className="w-5 h-5" /> Cetak
                         </button>
                     </div>
 
-                    <div className="bg-primary-light p-4 rounded-lg mb-6 text-center">
+                    <div className="financial-total-card mb-6">
                         <p className="text-sm font-medium text-lime-100">TOTAL SETORAN TUNAI PERIODE INI</p>
                         <p className="text-3xl font-bold text-primary">{formatCurrency(totalSetoran)}</p>
                     </div>
 
                     <h3 className="text-lg font-semibold text-dark mb-4">Rincian Transaksi</h3>
+                    <div className="table-shell">
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left text-gray-text">
                             <thead className="text-xs text-gray-text uppercase border-b border-zinc-800">
@@ -142,7 +149,8 @@ const AdminRekapTransaksiManual: React.FC = () => {
                             </tbody>
                         </table>
                     </div>
-                </div>
+                    </div>
+                </section>
             )}
              {!rekapData && !isLoading && (
                 <div className="text-center py-10 text-gray-text">

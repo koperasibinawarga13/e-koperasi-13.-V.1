@@ -84,11 +84,14 @@ const AdminPengaturanPinjaman: React.FC = () => {
     return (
         <div>
             <Header title="Pengaturan Suku Bunga Pinjaman" />
-            <div className="bg-surface p-6 rounded-xl max-w-lg mx-auto">
+            <section className="settings-card bg-surface p-6 rounded-xl max-w-lg mx-auto">
                 <form onSubmit={handleSave} className="space-y-6">
-                    <p className="text-sm text-gray-text">
-                        Nilai yang diatur di sini akan menjadi suku bunga per bulan yang digunakan dalam simulasi pinjaman anggota.
-                    </p>
+                    <div className="page-section-heading">
+                        <div>
+                            <h2>Suku Bunga Pinjaman</h2>
+                            <p>Atur bunga bulanan yang digunakan pada simulasi pinjaman anggota.</p>
+                        </div>
+                    </div>
                     
                      {message && (
                         <div className={`p-3 rounded-md text-sm ${message.type === 'success' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
@@ -108,7 +111,7 @@ const AdminPengaturanPinjaman: React.FC = () => {
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     );
 };

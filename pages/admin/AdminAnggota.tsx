@@ -5,13 +5,24 @@ import { Anggota } from '../../types';
 import { PlusIcon, PencilIcon, TrashIcon, UploadIcon, SwitchHorizontalIcon, UserCircleIcon } from '../../components/icons/Icons';
 import Modal from '../../components/Modal';
 import AnggotaForm from '../../components/AnggotaForm';
+import TablePagination from '../../components/TablePagination';
 import { getAnggota, addAnggota, updateAnggota, deleteAnggota, migrateAnggotaStatus, deleteAllAnggota } from '../../services/anggotaService';
 
 const STATUS_PREFIXES = ['AK', 'PB', 'WL', 'TT'];
+const PAGE_SIZE = 10;
+
+type MemberStatusFilter = 'all' | 'active' | 'unregistered' | 'inactive';
+
+const getMemberStatus = (anggota: Anggota): MemberStatusFilter => {
+    if (anggota.status === 'Tidak Aktif') return 'inactive';
+    return anggota.password ? 'active' : 'unregistered';
+};
 
 const AdminAnggota: React.FC = () => {
     const [anggotaList, setAnggotaList] = useState<Anggota[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState<MemberStatusFilter>('all');
+    const [currentPage, setCurrentPage] = useState(1);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedAnggota, setSelectedAnggota] = useState<Anggota | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -146,14 +157,28 @@ const AdminAnggota: React.FC = () => {
         }
     };
     
-    const filteredAnggota = useMemo(() => 
-        anggotaList.filter(a =>
-            a.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            a.no_anggota.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (a.no_telepon && a.no_telepon.toLowerCase().includes(searchTerm.toLowerCase()))
-        ),
-        [anggotaList, searchTerm]
-    );
+    const filteredAnggota = useMemo(() => {
+        const query = searchTerm.trim().toLowerCase();
+        return anggotaList.filter(anggota => {
+            const matchesSearch = !query ||
+                anggota.nama.toLowerCase().includes(query) ||
+                anggota.no_anggota.toLowerCase().includes(query) ||
+                (anggota.no_telepon && anggota.no_telepon.toLowerCase().includes(query));
+            const matchesStatus = statusFilter === 'all' || getMemberStatus(anggota) === statusFilter;
+            return matchesSearch && matchesStatus;
+        });
+    }, [anggotaList, searchTerm, statusFilter]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, statusFilter]);
+
+    useEffect(() => {
+        const lastPage = Math.max(1, Math.ceil(filteredAnggota.length / PAGE_SIZE));
+        setCurrentPage(page => Math.min(page, lastPage));
+    }, [filteredAnggota.length]);
+
+    const visibleAnggota = filteredAnggota.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     
     const renderStatusChangeModal = () => {
         if (!selectedAnggotaForStatusChange) return null;
@@ -246,30 +271,68 @@ const AdminAnggota: React.FC = () => {
   return (
     <div>
       <Header title="Data Anggota" />
-      <div className="bg-surface p-6 rounded-xl">
-        <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
-            <input
-                type="text"
-                placeholder="Cari anggota (nama, no. anggota, No. HP)..."
-                className="bg-zinc-800 rounded-lg px-4 py-2 w-full sm:w-1/3 focus:ring-1 focus:ring-primary focus:border-primary text-dark"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <div className="flex items-center gap-2">
-                <button onClick={handleAdd} className="bg-primary text-black px-4 py-2 rounded-lg font-semibold hover:bg-primary-dark transition-all transform hover:scale-105 flex items-center gap-2">
-                    <PlusIcon className="w-5 h-5" />
-                    Tambah Anggota
-                </button>
-                <button 
-                    onClick={openDeleteAllModal} 
-                    className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition-all transform hover:scale-105 flex items-center gap-2">
+      <section className="page-section">
+        <div className="page-section-heading">
+            <div>
+                <h2>Daftar Anggota</h2>
+                <p>Kelola informasi, status, dan akses anggota koperasi.</p>
+            </div>
+            <span className="page-section-count">{filteredAnggota.length.toLocaleString('id-ID')} anggota</span>
+        </div>
+        <div className="page-toolbar">
+            <label className="toolbar-search">
+                <span className="sr-only">Cari anggota</span>
+                <input
+                    type="search"
+                    placeholder="Cari nama, nomor anggota, atau telepon"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-4-4" />
+                </svg>
+            </label>
+            <label className="toolbar-filter">
+                <span className="sr-only">Filter status anggota</span>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as MemberStatusFilter)}>
+                    <option value="all">Semua status</option>
+                    <option value="active">Aktif</option>
+                    <option value="unregistered">Belum registrasi</option>
+                    <option value="inactive">Tidak aktif</option>
+                </select>
+            </label>
+            <button
+                type="button"
+                onClick={handleAdd}
+                className="bg-primary text-black px-4 py-2 rounded-lg font-semibold hover:bg-primary-dark transition-all flex items-center gap-2"
+                aria-label="Tambah anggota"
+            >
+                <PlusIcon className="w-5 h-5" />
+                <span>Tambah Anggota</span>
+            </button>
+            <div className="page-toolbar-secondary">
+                <button
+                    type="button"
+                    onClick={openDeleteAllModal}
+                    className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition-all flex items-center gap-2"
+                >
                     <TrashIcon className="w-5 h-5" />
-                    Hapus Semua Anggota
+                    Hapus Semua
+                </button>
+                <button
+                    type="button"
+                    onClick={() => navigate('/admin/upload')}
+                    className="btn-secondary flex items-center gap-2"
+                >
+                    <UploadIcon className="w-5 h-5" />
+                    Unggah Data
                 </button>
             </div>
         </div>
-        <div className="overflow-x-auto">
-          {isLoading ? <p className="text-gray-text">Memuat data anggota...</p> : (
+        <div className="table-shell">
+          <div className="overflow-x-auto">
+          {isLoading ? <p className="table-empty-state">Memuat data anggota...</p> : (
             <table className="w-full text-sm text-left text-gray-text">
                 <thead className="text-xs text-gray-text uppercase border-b border-zinc-800">
                     <tr>
@@ -282,7 +345,7 @@ const AdminAnggota: React.FC = () => {
                     </tr>
                 </thead>
                 <tbody>
-                    {filteredAnggota.map((anggota) => (
+                    {visibleAnggota.map((anggota) => (
                         <tr key={anggota.id} className="hover:bg-zinc-800/50 transition-colors">
                             <td className="px-4 py-4 sm:px-6">
                                 {anggota.photoURL ? (
@@ -293,46 +356,42 @@ const AdminAnggota: React.FC = () => {
                             </td>
                             <td className="px-4 py-4 sm:px-6 font-medium text-dark">{anggota.no_anggota}</td>
                             <td className="px-4 py-4 sm:px-6 text-dark">{anggota.nama}</td>
-                            <td className="px-4 py-4 sm:px-6">{anggota.no_telepon}</td>
+                            <td className="px-4 py-4 sm:px-6">{anggota.no_telepon || '-'}</td>
                             <td className="px-4 py-4 sm:px-6">
-                                {(() => {
-                                    if (anggota.status === 'Tidak Aktif') {
-                                        return (
-                                            <span className="px-2 py-1 text-xs font-semibold rounded-full bg-red-500/10 text-red-400">
-                                                Tidak Aktif
-                                            </span>
-                                        );
-                                    }
-
-                                    const hasRegistered = anggota.password && anggota.password.length > 0;
-
-                                    if (hasRegistered) {
-                                        return (
-                                            <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-500/10 text-green-400">
-                                                Aktif
-                                            </span>
-                                        );
-                                    } else {
-                                        return (
-                                            <span className="px-2 py-1 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400">
-                                                Belum Registrasi
-                                            </span>
-                                        );
-                                    }
-                                })()}
+                                {getMemberStatus(anggota) === 'inactive' ? (
+                                    <span className="status-badge status-badge--danger">Tidak Aktif</span>
+                                ) : getMemberStatus(anggota) === 'active' ? (
+                                    <span className="status-badge status-badge--success">Aktif</span>
+                                ) : (
+                                    <span className="status-badge status-badge--warning">Belum Registrasi</span>
+                                )}
                             </td>
-                            <td className="px-4 py-4 sm:px-6 flex gap-3">
-                                <button onClick={() => handleEdit(anggota)} className="text-primary hover:text-primary-dark" title="Edit Anggota"><PencilIcon className="w-5 h-5"/></button>
-                                <button onClick={() => handleStatusChangeClick(anggota)} className="text-gray-text hover:text-dark" title="Ubah Status Kepegawaian"><SwitchHorizontalIcon className="w-5 h-5"/></button>
-                                <button onClick={() => handleDelete(anggota.id)} className="text-red-500 hover:text-red-600" title="Hapus Anggota"><TrashIcon className="w-5 h-5"/></button>
+                            <td className="px-4 py-4 sm:px-6">
+                                <div className="member-row-actions">
+                                    <button onClick={() => handleEdit(anggota)} className="icon-action-button" title="Edit Anggota" aria-label={`Edit ${anggota.nama}`}><PencilIcon className="w-5 h-5"/></button>
+                                    <button onClick={() => handleStatusChangeClick(anggota)} className="icon-action-button" title="Ubah Status Kepegawaian" aria-label={`Ubah status ${anggota.nama}`}><SwitchHorizontalIcon className="w-5 h-5"/></button>
+                                    <button onClick={() => handleDelete(anggota.id)} className="icon-action-button icon-action-button--danger" title="Hapus Anggota" aria-label={`Hapus ${anggota.nama}`}><TrashIcon className="w-5 h-5"/></button>
+                                </div>
                             </td>
                         </tr>
                     ))}
+                    {!isLoading && visibleAnggota.length === 0 && (
+                        <tr><td colSpan={6} className="table-empty-state">Tidak ada anggota yang sesuai dengan pencarian.</td></tr>
+                    )}
                 </tbody>
             </table>
           )}
+          </div>
+          {!isLoading && (
+            <TablePagination
+                currentPage={currentPage}
+                pageSize={PAGE_SIZE}
+                totalItems={filteredAnggota.length}
+                onPageChange={setCurrentPage}
+            />
+          )}
         </div>
-      </div>
+      </section>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={selectedAnggota ? 'Edit Anggota' : 'Tambah Anggota'}>
         <AnggotaForm onSave={handleSave} initialData={selectedAnggota} />

@@ -441,6 +441,7 @@ export const recalculateMemberFinancialDataFromMonth = async (
         ? memberDocSnap.data() as Keuangan
         : createEmptyKeuangan(memberNo);
     let latestState: Keuangan | undefined;
+    const batch = writeBatch(db);
 
     for (const month of periods) {
         let previousState = latestState;
@@ -459,17 +460,14 @@ export const recalculateMemberFinancialDataFromMonth = async (
 
         latestState = buildHistoryFromLogs(previousState, logsByMonth.get(month)!);
         const historyDocRef = doc(db, 'keuangan', memberNo, 'history', month);
-        const batch = writeBatch(db);
         batch.set(historyDocRef, latestState);
-        await batch.commit();
     }
 
     if (latestState && (!currentState.periode || (latestState.periode || '') >= currentState.periode)) {
-        const batch = writeBatch(db);
         batch.set(memberDocRef, latestState, { merge: true });
-        await batch.commit();
     }
 
+    await batch.commit();
     return periods;
 };
 

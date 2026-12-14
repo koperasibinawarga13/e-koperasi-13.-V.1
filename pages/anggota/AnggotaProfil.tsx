@@ -189,18 +189,18 @@ const handleSavePhoto = async () => {
   );
 
   if (isLoading) {
-      return <div>Loading profile...</div>;
+      return <div><Header title="Profil Anggota" /><p className="table-empty-state">Memuat profil...</p></div>;
   }
 
   if (!profileData) {
-      return <div>Gagal memuat profil.</div>;
+      return <div><Header title="Profil Anggota" /><p className="table-empty-state">Gagal memuat profil.</p></div>;
   }
 
   return (
     <div>
       <Header title="Profil Anggota" />
-      <div className="bg-surface p-6 rounded-xl">
-        <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-6 pb-6 mb-6">
+      <section className="page-section profile-account-card">
+        <div className="profile-identity-banner">
             <div className="relative flex-shrink-0">
                 {imagePreview || profileData.photoURL ? (
                     <img 
@@ -253,13 +253,13 @@ const handleSavePhoto = async () => {
         </div>
         
         {isEditing ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+            <div className="profile-edit-grid grid grid-cols-1 sm:grid-cols-2 gap-x-6">
                 <EditableField label="Email" name="email" value={editableData.email} onChange={handleInputChange} type="email" />
                 <EditableField label="No. Telepon" name="no_telepon" value={editableData.no_telepon} onChange={handleInputChange} type="tel" />
                 <EditableField label="Alamat" name="alamat" value={editableData.alamat} onChange={handleInputChange} isTextarea={true} fullWidth={true} />
             </div>
         ) : (
-            <dl>
+            <dl className="profile-details-grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2">
                     <ProfileInfoRow label="NIK" value={profileData.nik} />
                     <ProfileInfoRow label="Tanggal Bergabung" value={profileData.tanggal_bergabung ? new Date(profileData.tanggal_bergabung).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'} />
@@ -270,20 +270,20 @@ const handleSavePhoto = async () => {
             </dl>
         )}
         
-        <div className="mt-8 flex justify-end gap-4">
+        <div className="form-actions flex justify-end gap-4">
             {isEditing ? (
                 <>
-                    <button onClick={() => setIsEditing(false)} className="bg-zinc-700 text-dark px-4 py-2 rounded-lg font-semibold hover:bg-zinc-600 transition-colors">Batal</button>
-                    <button onClick={handleSave} className="bg-primary text-black px-4 py-2 rounded-lg font-semibold hover:bg-primary-dark transition-colors">Simpan Perubahan</button>
+                    <button onClick={() => setIsEditing(false)} className="btn-secondary">Batal</button>
+                    <button onClick={handleSave} className="btn-primary">Simpan Perubahan</button>
                 </>
             ) : (
-                <button onClick={() => setIsEditing(true)} className="bg-secondary text-white px-4 py-2 rounded-lg font-semibold hover:bg-secondary-dark transition-colors">Ubah Profil</button>
+                <button onClick={() => setIsEditing(true)} className="btn-success">Ubah Profil</button>
             )}
         </div>
-      </div>
+      </section>
 
-       <div className="bg-surface p-6 rounded-xl mt-8">
-        <h3 className="text-lg font-medium text-dark pb-3 mb-4 border-b border-zinc-800">Ubah Password</h3>
+       <section className="page-section mt-6">
+        <div className="page-section-heading"><div><h2>Keamanan Akun</h2><p>Perbarui password akun anggota.</p></div></div>
         {passwordMessage && (
             <div className={`p-3 rounded-md text-sm mb-4 ${passwordMessage.type === 'success' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
                 {passwordMessage.text}
@@ -305,12 +305,12 @@ const handleSavePhoto = async () => {
                 </div>
             </div>
             <div className="flex justify-end pt-2">
-                <button type="submit" disabled={isSavingPassword} className="bg-primary text-black py-2 px-4 rounded-lg font-semibold hover:bg-primary-dark disabled:bg-zinc-700">
+                <button type="submit" disabled={isSavingPassword} className="btn-primary">
                     {isSavingPassword ? 'Menyimpan...' : 'Ubah Password'}
                 </button>
             </div>
         </form>
-       </div>
+       </section>
 
     </div>
   );

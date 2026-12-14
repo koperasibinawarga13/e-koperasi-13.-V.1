@@ -5,6 +5,7 @@ import { getKeuanganByNoAnggota } from '../../services/keuanganService';
 import { getAnggotaById } from '../../services/anggotaService';
 import { Keuangan, Anggota } from '../../types';
 import { PrintIcon, ChevronLeftIcon } from '../../components/icons/Icons';
+import Header from '../../components/Header';
 
 const SlipRincian: React.FC = () => {
     const { user } = useAuth();
@@ -41,18 +42,21 @@ const SlipRincian: React.FC = () => {
     };
 
     if (isLoading) {
-        return <div className="flex justify-center items-center h-screen text-dark">Memuat slip...</div>;
+        return <div><div className="print:hidden"><Header title="Slip Rincian Keuangan" /></div><p className="table-empty-state">Memuat slip...</p></div>;
     }
 
     if (!keuangan || !anggota) {
         return (
-            <div className="p-8 text-center text-dark">
+            <div className="text-center text-dark">
+                <div className="print:hidden"><Header title="Slip Rincian Keuangan" /></div>
+                <section className="page-section">
                 <h2 className="text-xl font-bold text-red-500">Gagal Memuat Data</h2>
                 <p>Data keuangan atau anggota tidak ditemukan.</p>
                 <button onClick={() => navigate(-1)} className="mt-4 inline-flex items-center gap-2 text-primary hover:underline">
                     <ChevronLeftIcon className="w-4 h-4" />
                     Kembali
                 </button>
+                </section>
             </div>
         );
     }
@@ -100,6 +104,7 @@ const SlipRincian: React.FC = () => {
 
     return (
         <div className="bg-background min-h-screen font-sans">
+            <div className="print:hidden"><Header title="Slip Rincian Keuangan" /></div>
             <div className="max-w-4xl mx-auto p-4 print:hidden">
                  <div className="flex justify-between items-center mb-4">
                     <button onClick={() => navigate(-1)} className="flex items-center gap-2 bg-surface px-4 py-2 rounded-lg text-dark">
@@ -113,7 +118,7 @@ const SlipRincian: React.FC = () => {
                 </div>
             </div>
 
-            <div id="slip-content" className="max-w-4xl mx-auto bg-white p-4 md:p-6 rounded-lg shadow-lg print:shadow-none print:p-2">
+            <div id="slip-content" className="slip-card max-w-4xl mx-auto bg-white p-4 md:p-6 rounded-lg shadow-lg print:shadow-none print:p-2">
                 <div className="border-b-2 border-black pb-2 mb-4">
                     <h2 className="text-lg font-bold text-gray-800">Nama Anggota: {anggota.nama}</h2>
                     <p className="text-sm text-gray-500">No. Anggota: {anggota.no_anggota}</p>

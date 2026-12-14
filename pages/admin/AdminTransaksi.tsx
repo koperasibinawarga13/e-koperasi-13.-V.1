@@ -51,12 +51,12 @@ const FormField: React.FC<{
 ));
 
 const Section: React.FC<{ title: string, children: React.ReactNode }> = ({ title, children }) => (
-    <div className="mt-8">
-        <h3 className="text-lg font-medium leading-6 text-dark pb-2 mb-4">{title}</h3>
+    <section className="form-section">
+        <h3>{title}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {children}
         </div>
-    </div>
+    </section>
 );
 
 const AdminTransaksi: React.FC = () => {
@@ -199,7 +199,7 @@ const AdminTransaksi: React.FC = () => {
     return (
         <div>
             <Header title={formTitle} />
-            <div className="bg-surface p-6 rounded-xl">
+            <section className="transaction-form-card bg-surface p-6 rounded-xl">
                 {lastSuccessfulTx ? (
                     <div className="py-8 text-center">
                         <div className={`mb-6 p-4 rounded-md text-sm ${message?.type === 'success' ? 'bg-primary-light text-primary' : ''}`}>
@@ -227,6 +227,7 @@ const AdminTransaksi: React.FC = () => {
                                 {message.text}
                             </div>
                         )}
+                        <section className="form-section form-section--member">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div>
                                 <label htmlFor="noAnggota" className="block text-sm font-medium text-gray-text">Nomor Anggota</label>
@@ -251,6 +252,7 @@ const AdminTransaksi: React.FC = () => {
                                 <input type="date" id="tanggalTransaksi" value={tanggalTransaksi} onChange={(e) => setTanggalTransaksi(e.target.value)} required className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 text-dark"/>
                             </div>
                         </div>
+                        </section>
                         
                         <Section title="Setoran Simpanan & Angsuran">
                             <FormField label="Simpanan Pokok" name="transaksi_simpanan_pokok" value={transaksiData.transaksi_simpanan_pokok} onChange={handleInputChange} />
@@ -268,13 +270,13 @@ const AdminTransaksi: React.FC = () => {
                             <FormField label="Dana Katineng" name="transaksi_dana_katineng" value={transaksiData.transaksi_dana_katineng} onChange={handleInputChange} />
                         </Section>
                         
-                        <div className="mt-8">
-                            <h3 className="text-lg font-medium text-dark pb-2 mb-4">Total Setoran</h3>
-                            <div className="bg-primary-light p-4 rounded-lg text-center">
+                        <section className="financial-total-card">
+                            <div>
                                 <p className="text-sm text-primary">Total Setoran Bulan Ini</p>
                                 <p className="text-2xl font-bold text-primary">{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(jumlahSetoran)}</p>
                             </div>
-                        </div>
+                            <span>Total Setoran</span>
+                        </section>
                         
                         <Section title="Pengambilan Simpanan">
                             <FormField label="Pengambilan Simp. Pokok" name="transaksi_pengambilan_simpanan_pokok" value={transaksiData.transaksi_pengambilan_simpanan_pokok} onChange={handleInputChange} />
@@ -289,14 +291,14 @@ const AdminTransaksi: React.FC = () => {
                             <FormField label="Penambahan Pinj. Niaga" name="transaksi_penambahan_pinjaman_niaga" value={transaksiData.transaksi_penambahan_pinjaman_niaga} onChange={handleInputChange} />
                         </Section>
                         
-                        <div className="mt-8 border-t border-zinc-800 pt-5">
+                        <div className="form-actions">
                             <div className="flex flex-col sm:flex-row sm:justify-end items-end gap-3">
                                 <p className="text-xs text-gray-text">Simpan transaksi sekaligus langsung menghitung ulang saldo keuangan.</p>
                                 <div className="flex gap-4">
-                                    <button type="button" onClick={handleReset} className="bg-zinc-700 text-dark py-2 px-4 rounded-md text-sm font-medium hover:bg-zinc-600">
+                                    <button type="button" onClick={handleReset} className="btn-secondary">
                                        {editLogId ? 'Batalkan Edit' : 'Reset Form'}
                                     </button>
-                                    <button type="submit" disabled={isSubmitting || !namaAnggota || namaAnggota === 'Anggota tidak ditemukan'} className="bg-primary text-black py-2 px-4 rounded-md text-sm font-medium hover:bg-primary-dark disabled:bg-zinc-700">
+                                    <button type="submit" disabled={isSubmitting || !namaAnggota || namaAnggota === 'Anggota tidak ditemukan'} className="btn-primary">
                                         {submitButtonText}
                                     </button>
                                 </div>
@@ -304,7 +306,7 @@ const AdminTransaksi: React.FC = () => {
                         </div>
                     </form>
                 )}
-            </div>
+            </section>
         </div>
     );
 };

@@ -42,10 +42,10 @@ const BeritaPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-background font-sans">
-            <header className="bg-primary shadow-md sticky top-0 z-10">
+            <header className="public-header sticky top-0 z-10">
                 <div className="container mx-auto px-4 py-4 flex justify-between items-center">
                     <div className="flex items-center gap-3">
-                        <div className="w-32">
+                        <div className="public-logo w-32">
                           <Logo className="text-white"/>
                         </div>
                     </div>
@@ -53,14 +53,14 @@ const BeritaPage: React.FC = () => {
                         {installPromptEvent && (
                             <button 
                                 onClick={handleInstallClick}
-                                className="flex items-center gap-2 bg-secondary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-secondary-dark transition-colors animate-fade-in-up"
+                                className="btn-success animate-fade-in-up"
                                 title="Instal aplikasi untuk akses lebih mudah"
                             >
                                 <DownloadIcon className="w-4 h-4" />
                                 <span>Instal Aplikasi</span>
                             </button>
                         )}
-                        <Link to="/login" className="flex items-center gap-2 bg-sky-400 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-sky-500 transition-colors">
+                        <Link to="/login" className="btn-secondary">
                             <ChevronLeftIcon className="w-4 h-4" />
                             <span>Login</span>
                         </Link>
@@ -68,9 +68,14 @@ const BeritaPage: React.FC = () => {
                 </div>
             </header>
 
-            <main className="container mx-auto p-4 md:p-8">
+            <main className="public-news-main container mx-auto p-4 md:p-8">
+                <section className="public-news-intro">
+                    <span className="public-news-eyebrow">E-Koperasi 13</span>
+                    <h1>Informasi & Pengumuman</h1>
+                    <p>Berita terbaru dan informasi resmi untuk anggota koperasi.</p>
+                </section>
                 {isLoading ? (
-                    <p className="text-center text-gray-text py-10">Memuat pengumuman...</p>
+                    <p className="table-empty-state">Memuat pengumuman...</p>
                 ) : pengumumanList.length > 0 ? (
                     <div className="space-y-6">
                         {pengumumanList.map((item) => {
@@ -78,10 +83,10 @@ const BeritaPage: React.FC = () => {
                             const isExpanded = !!expanded[item.id!];
 
                             return (
-                                <div key={item.id} className="bg-surface rounded-xl border border-slate-200 overflow-hidden animate-fade-in-up">
-                                    <div className="p-6">
-                                        <h2 className="text-xl md:text-2xl font-bold text-dark mb-2">{item.judul}</h2>
-                                        <div className="flex items-center text-xs text-gray-text mb-4">
+                                <article key={item.id} className="public-news-card animate-fade-in-up">
+                                    <div className="public-news-card-content">
+                                        <h2>{item.judul}</h2>
+                                        <div className="public-news-meta">
                                             <span>Diterbitkan oleh {item.penulis}</span>
                                             <span className="mx-2">&bull;</span>
                                             <span>{formatDate(item.tanggal)}</span>
@@ -94,21 +99,21 @@ const BeritaPage: React.FC = () => {
                                         </div>
                                          {isLong && (
                                             <div className="mt-4">
-                                                <button onClick={() => toggleExpand(item.id!)} className="text-primary font-semibold hover:underline text-sm">
+                                                <button onClick={() => toggleExpand(item.id!)} className="btn-link">
                                                     {isExpanded ? 'Sembunyikan' : 'Baca Selengkapnya...'}
                                                 </button>
                                             </div>
                                         )}
                                     </div>
-                                </div>
+                                </article>
                             );
                         })}
                     </div>
                 ) : (
-                    <div className="text-center py-20">
-                        <h2 className="text-2xl font-bold text-dark">Belum Ada Pengumuman</h2>
-                        <p className="text-gray-text mt-2">Saat ini belum ada berita atau pengumuman yang diterbitkan.</p>
-                    </div>
+                    <section className="table-empty-state">
+                        <h2>Belum Ada Pengumuman</h2>
+                        <p>Saat ini belum ada berita atau pengumuman yang diterbitkan.</p>
+                    </section>
                 )}
             </main>
              <style>{`

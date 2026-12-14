@@ -5,6 +5,9 @@ import { getAdmins, addAdmin, updateAdmin, deleteAdmin } from '../../services/ad
 import { useAuth } from '../../context/AuthContext';
 import Modal from '../../components/Modal';
 import { PlusIcon, PencilIcon, TrashIcon } from '../../components/icons/Icons';
+import TablePagination from '../../components/TablePagination';
+
+const PAGE_SIZE = 10;
 
 const AdminPengaturan: React.FC = () => {
     const { user } = useAuth();
@@ -13,6 +16,7 @@ const AdminPengaturan: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedAdmin, setSelectedAdmin] = useState<AdminUser | null>(null);
     const [formData, setFormData] = useState({ nama: '', email: '', password: '' });
+    const [currentPage, setCurrentPage] = useState(1);
 
     useEffect(() => {
         const fetchAdmins = async () => {
@@ -23,6 +27,13 @@ const AdminPengaturan: React.FC = () => {
         };
         fetchAdmins();
     }, []);
+
+    useEffect(() => {
+        const lastPage = Math.max(1, Math.ceil(admins.length / PAGE_SIZE));
+        setCurrentPage(page => Math.min(page, lastPage));
+    }, [admins.length]);
+
+    const visibleAdmins = admins.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
     const openModal = (admin: AdminUser | null = null) => {
         setSelectedAdmin(admin);
@@ -64,7 +75,8 @@ const AdminPengaturan: React.FC = () => {
                 role: 'admin',
             };
             const result = await addAdmin(dataToAdd);
-            setAdmins([...admins, result]);
+            setAdmins(currentAdmins => [...currentAdmins, result]);
+            setCurrentPage(Math.ceil((admins.length + 1) / PAGE_SIZE));
         }
         closeModal();
     };
@@ -84,13 +96,21 @@ const AdminPengaturan: React.FC = () => {
     return (
         <div>
             <Header title="Pengaturan Akun Admin" />
-            <div className="bg-surface p-6 rounded-xl">
-                <div className="flex justify-end mb-6">
-                    <button onClick={() => openModal()} className="bg-primary text-black px-4 py-2 rounded-lg font-semibold hover:bg-primary-dark transition-colors flex items-center gap-2">
+            <section className="page-section">
+                <div className="page-section-heading">
+                    <div>
+                        <h2>Akun Administrator</h2>
+                        <p>Kelola akses administrator yang dapat mengoperasikan aplikasi.</p>
+                    </div>
+                    <span className="page-section-count">{admins.length.toLocaleString('id-ID')} akun</span>
+                </div>
+                <div className="page-toolbar page-toolbar--right">
+                    <button onClick={() => openModal()} className="btn-primary flex items-center gap-2">
                         <PlusIcon className="w-5 h-5" />
                         Tambah Admin
                     </button>
                 </div>
+                <div className="table-shell">
                 <div className="overflow-x-auto">
                     {isLoading ? <p className="text-gray-text">Memuat data admin...</p> : (
                         <table className="w-full text-sm text-left text-gray-text">
@@ -102,7 +122,7 @@ const AdminPengaturan: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {admins.map((admin) => (
+                                {visibleAdmins.map((admin) => (
                                     <tr key={admin.id} className="hover:bg-zinc-800/50">
                                         <td className="px-6 py-4 font-medium text-dark">{admin.nama}</td>
                                         <td className="px-6 py-4">{admin.email}</td>
@@ -123,7 +143,16 @@ const AdminPengaturan: React.FC = () => {
                         </table>
                     )}
                 </div>
-            </div>
+                {!isLoading && (
+                    <TablePagination
+                        currentPage={currentPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={admins.length}
+                        onPageChange={setCurrentPage}
+                    />
+                )}
+                </div>
+            </section>
 
             <Modal isOpen={isModalOpen} onClose={closeModal} title={selectedAdmin ? 'Edit Admin' : 'Tambah Admin Baru'}>
                 <form onSubmit={handleSave} className="space-y-4">

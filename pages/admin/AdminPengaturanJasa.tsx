@@ -43,12 +43,12 @@ const FormField: React.FC<{
 );
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-    <div className="mt-6">
-        <h3 className="text-lg font-semibold text-dark pb-2 mb-4 border-b border-zinc-800">{title}</h3>
+    <section className="form-section">
+        <h3>{title}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {children}
         </div>
-    </div>
+    </section>
 );
 
 const AdminPengaturanJasa: React.FC = () => {
@@ -101,11 +101,14 @@ const AdminPengaturanJasa: React.FC = () => {
     return (
         <div>
             <Header title="Pengaturan Jasa Persentase" />
-            <div className="bg-surface p-6 rounded-xl max-w-4xl mx-auto">
+            <section className="settings-card bg-surface p-6 rounded-xl max-w-4xl mx-auto">
                 <form onSubmit={handleSave}>
-                    <p className="text-sm text-gray-text">
-                        Atur nilai-nilai persentase yang akan digunakan untuk perhitungan Jasa pada SHU dan kegiatan RAT.
-                    </p>
+                    <div className="page-section-heading">
+                        <div>
+                            <h2>Jasa dan Persentase</h2>
+                            <p>Atur persentase untuk pembagian jasa simpanan, pinjaman, SHU, dan RAT.</p>
+                        </div>
+                    </div>
                     
                      {message && (
                         <div className={`my-4 p-3 rounded-md text-sm ${message.type === 'success' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
@@ -144,7 +147,7 @@ const AdminPengaturanJasa: React.FC = () => {
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     );
 };

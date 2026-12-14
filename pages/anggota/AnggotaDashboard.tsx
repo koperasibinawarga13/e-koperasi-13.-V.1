@@ -109,7 +109,13 @@ const AnggotaDashboard: React.FC = () => {
   return (
     <div>
       <Header title="Dashboard" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <section className="dashboard-welcome">
+        <div>
+          <h2>Selamat datang, {user?.name || 'Anggota'}</h2>
+          <p>Pantau saldo, riwayat simpanan, dan pinjaman Anda di sini.</p>
+        </div>
+      </section>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
         <StatCard title="Saldo Akhir" value={formatCurrency(saldoAkhir)} icon={<CreditCardIcon className="w-5 h-5" />} iconBgColor="bg-primary" />
         <StatCard title="Total Simpanan" value={formatCurrency(totalSimpanan)} icon={<CreditCardIcon className="w-5 h-5" />} iconBgColor="bg-secondary" />
         <StatCard title="Total Pinjaman" value={formatCurrency(totalPinjaman)} icon={<ChartBarIcon className="w-5 h-5" />} iconBgColor="bg-accent" />
@@ -123,16 +129,16 @@ const AnggotaDashboard: React.FC = () => {
                 data={chartData}
                 margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#3f3f46" />
-                <XAxis dataKey="date" tick={{ fill: '#a1a1aa' }} />
-                <YAxis tickFormatter={(tick) => `${(tick / 1000000).toLocaleString('id-ID')} Jt`} tick={{ fill: '#a1a1aa' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} />
+                <YAxis tickFormatter={(tick) => `${(tick / 1000000).toLocaleString('id-ID')} Jt`} tick={{ fill: '#64748B', fontSize: 12 }} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#18181b', border: '1px solid #3f3f46', color: '#ffffff' }} 
+                  contentStyle={{ backgroundColor: '#fff', border: '1px solid #E2E8F0', borderRadius: '10px', color: '#172B4D' }}
                   formatter={(value: number, name: string) => [formatCurrency(value), name]}
                 />
-                <Legend wrapperStyle={{ color: '#a1a1aa', paddingTop: '20px' }}/>
-                <Line type="monotone" dataKey="Simpanan" stroke="#a3e635" strokeWidth={2} activeDot={{ r: 8 }} />
-                <Line type="monotone" dataKey="Pinjaman" stroke="#3b82f6" strokeWidth={2} />
+                <Legend wrapperStyle={{ color: '#64748B', paddingTop: '20px', fontSize: 12 }}/>
+                <Line type="monotone" dataKey="Simpanan" stroke="#0D9488" strokeWidth={2} activeDot={{ r: 6 }} />
+                <Line type="monotone" dataKey="Pinjaman" stroke="#1769D2" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
             </div>

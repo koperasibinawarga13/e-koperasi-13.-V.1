@@ -16,6 +16,7 @@
     "recharts": "2.12.7",
     "xlsx": "0.18.5",
     "react-dropzone": "14.2.3",
+    "lucide-react": "^1.91.0",
     "jspdf": "2.5.1",
     "jspdf-autotable": "3.8.2",
     "firebase": "latest"

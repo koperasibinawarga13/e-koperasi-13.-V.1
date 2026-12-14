@@ -5,14 +5,14 @@ export const Logo13: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
     <text 
       x="0" 
       y="50" 
-      fontFamily="Poppins, sans-serif" 
+      fontFamily="Inter, system-ui, sans-serif"
       fontWeight="800" 
       fontSize="60"
       dominantBaseline="middle"
       textAnchor="start"
     >
-      <tspan fill="#F59E0B">1</tspan>
-      <tspan fill="#10B981" dx="-5">3</tspan>
+      <tspan fill="#1769D2">1</tspan>
+      <tspan fill="#0D9488" dx="-5">3</tspan>
     </text>
   </svg>
 );

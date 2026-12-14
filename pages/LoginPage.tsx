@@ -168,10 +168,10 @@ export const LoginPage: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 font-sans bg-[radial-gradient(circle_at_top,_rgba(163,230,53,0.14),_transparent_20%),linear-gradient(180deg,#020203_0%,#09090b_100%)]">
+    <div className="auth-page min-h-screen flex flex-col justify-center items-center p-4 font-sans">
         <div className="w-full max-w-md">
             <div className="flex justify-center mb-6">
-                <Logo className="h-16 w-auto text-white" />
+                <Logo className="auth-brand h-16 w-auto" />
             </div>
 
             {view === 'login' && !isAppInstalled && (
@@ -198,9 +198,9 @@ export const LoginPage: React.FC = () => {
                 </span>
             </div>
 
-            <div className="w-full bg-slate-950/90 border border-zinc-800 shadow-2xl shadow-black/20 rounded-[2rem] p-8 backdrop-blur-xl">
+            <div className="auth-card w-full bg-slate-950/90 border border-zinc-800 shadow-2xl shadow-black/20 rounded-[2rem] p-8 backdrop-blur-xl">
                 <div className="text-center mb-6">
-                    <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">{getTitle()}</h2>
+                    <h2 className="text-2xl sm:text-3xl font-bold text-dark mb-2">{getTitle()}</h2>
                     <p className="mx-auto text-gray-text text-sm max-w-xs">{getSubtitle()}</p>
                 </div>
                 

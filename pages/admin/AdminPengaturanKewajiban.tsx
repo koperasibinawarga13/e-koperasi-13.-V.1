@@ -82,7 +82,13 @@ const AdminPengaturanKewajiban: React.FC = () => {
     return (
         <div>
             <Header title="Pengaturan Kewajiban Anggota Baru" />
-            <div className="bg-surface p-6 rounded-xl max-w-2xl mx-auto">
+            <section className="settings-card bg-surface p-6 rounded-xl max-w-2xl mx-auto">
+                <div className="page-section-heading">
+                    <div>
+                        <h2>Kewajiban Anggota Baru</h2>
+                        <p>Atur nominal yang ditampilkan saat pendaftaran anggota.</p>
+                    </div>
+                </div>
                 <form onSubmit={handleSave} className="space-y-6">
                     <p className="text-sm text-gray-text">
                         Ubah nilai-nilai di bawah ini untuk memperbarui informasi yang ditampilkan pada halaman pendaftaran anggota baru.
@@ -113,7 +119,7 @@ const AdminPengaturanKewajiban: React.FC = () => {
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     );
 };

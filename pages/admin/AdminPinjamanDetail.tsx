@@ -17,21 +17,19 @@ const formatDate = (dateString: string) => {
 };
 
 const InfoItem: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-    <div>
+    <div className="financial-info-item">
         <p className="text-sm text-gray-text">{label}</p>
         <p className="font-semibold text-dark">{value}</p>
     </div>
 );
 
 const StatusBadge: React.FC<{ status: PengajuanPinjaman['status'] }> = ({ status }) => {
-    const baseClasses = 'px-3 py-1 text-sm font-bold rounded-full inline-block';
-    let colorClasses = '';
-    switch (status) {
-        case 'Menunggu Persetujuan': colorClasses = 'bg-amber-500/10 text-amber-400'; break;
-        case 'Disetujui': colorClasses = 'bg-green-500/10 text-green-400'; break;
-        case 'Ditolak': colorClasses = 'bg-red-500/10 text-red-400'; break;
-    }
-    return <span className={`${baseClasses} ${colorClasses}`}>{status}</span>;
+    const statusClass = status === 'Menunggu Persetujuan'
+        ? 'status-badge--warning'
+        : status === 'Disetujui'
+            ? 'status-badge--success'
+            : 'status-badge--danger';
+    return <span className={`status-badge ${statusClass}`}>{status}</span>;
 };
 
 
@@ -84,7 +82,7 @@ const AdminPinjamanDetail: React.FC = () => {
     };
 
     if (isLoading) {
-        return <div className="p-8 text-center text-gray-text">Memuat detail pengajuan...</div>;
+        return <div><Header title="Detail Pengajuan Pinjaman" /><p className="table-empty-state">Memuat detail pengajuan...</p></div>;
     }
 
     if (!pinjaman) {
@@ -114,17 +112,17 @@ const AdminPinjamanDetail: React.FC = () => {
             </div>
 
             {/* Main Details Card */}
-            <div className="bg-surface p-6 rounded-xl shadow-md mb-8">
+            <section className="page-section mb-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                     <InfoItem label="Nama Anggota" value={pinjaman.nama_anggota} />
                     <InfoItem label="No. Anggota" value={pinjaman.no_anggota} />
                     <InfoItem label="Tanggal Pengajuan" value={formatDate(pinjaman.tanggal_pengajuan)} />
                     <InfoItem label="Status" value={<StatusBadge status={pinjaman.status} />} />
                 </div>
-            </div>
+            </section>
 
             {/* Financial Summary Card */}
-            <div className="bg-surface p-6 rounded-xl shadow-md mb-8">
+            <section className="page-section mb-6">
                 <h3 className="text-lg md:text-xl font-bold text-dark pb-3 mb-4">Ringkasan Finansial</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                     <InfoItem label="Jenis Pinjaman" value={<span className="font-bold">{pinjaman.jenis_pinjaman}</span>} />
@@ -154,11 +152,11 @@ const AdminPinjamanDetail: React.FC = () => {
                         <InfoItem label="Catatan Admin" value={<p className="whitespace-pre-wrap font-normal bg-amber-500/10 text-amber-300 p-3 rounded-md">{pinjaman.catatan_admin}</p>} />
                     </div>
                 )}
-            </div>
+            </section>
 
             {/* Action Buttons */}
             {pinjaman.status === 'Menunggu Persetujuan' && (
-                <div className="bg-surface p-6 rounded-xl shadow-md mb-8 flex justify-center items-center gap-6">
+                <section className="page-section detail-approval-actions">
                     <h3 className="text-base md:text-lg font-semibold text-dark">Tindakan Persetujuan:</h3>
                     <button onClick={() => handleActionClick('Disetujui')} disabled={isUpdating} className="flex items-center gap-2 bg-green-500 text-white px-6 py-2 rounded-lg font-bold hover:bg-green-600 disabled:bg-zinc-600">
                         <CheckIcon className="w-5 h-5" /> {isUpdating ? 'Memproses...' : 'Setujui'}
@@ -166,12 +164,12 @@ const AdminPinjamanDetail: React.FC = () => {
                     <button onClick={() => handleActionClick('Ditolak')} disabled={isUpdating} className="flex items-center gap-2 bg-red-500 text-white px-6 py-2 rounded-lg font-bold hover:bg-red-600 disabled:bg-zinc-600">
                         <XMarkIcon className="w-5 h-5" /> {isUpdating ? 'Memproses...' : 'Tolak'}
                     </button>
-                </div>
+                </section>
             )}
             
             {/* Installment Table */}
             {pinjaman.jenis_pinjaman === 'Berjangka' && pinjaman.jadwal_angsuran && (
-                <div className="bg-surface p-6 rounded-xl shadow-md">
+                <section className="page-section">
                     <h3 className="text-lg md:text-xl font-bold text-dark mb-4">Jadwal Angsuran</h3>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left text-gray-text">
@@ -199,7 +197,7 @@ const AdminPinjamanDetail: React.FC = () => {
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
             )}
 
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={`${actionType} Pengajuan Pinjaman`}>

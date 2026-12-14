@@ -7,6 +7,9 @@ import { getHistoryByAnggota, rebuildUploadHistory, rebuildFinancialDataFromMont
 import { getAnggota } from '../../services/anggotaService';
 import { PencilIcon, PlusIcon, TrashIcon } from '../../components/icons/Icons';
 import { useAuth } from '../../context/AuthContext';
+import TablePagination from '../../components/TablePagination';
+
+const PAGE_SIZE = 10;
 
 interface CombinedHistoryItem {
     id: string; // Can be log ID or history period
@@ -27,6 +30,13 @@ const AdminRiwayatTransaksi: React.FC = () => {
     const [availableMonths, setAvailableMonths] = useState<string[]>([]);
     const [selectedMonth, setSelectedMonth] = useState<string>('');
     const [syncMessage, setSyncMessage] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [combinedHistory]);
+
+    const visibleHistory = combinedHistory.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -207,8 +217,14 @@ const AdminRiwayatTransaksi: React.FC = () => {
     return (
         <div>
             <Header title="Riwayat Transaksi Manual" />
-            <div className="bg-surface p-6 rounded-xl shadow-md">
-                <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
+            <section className="page-section">
+                <div className="page-section-heading">
+                    <div>
+                        <h2>Riwayat Transaksi</h2>
+                        <p>Cari transaksi anggota dan kelola pembaruan laporan sesuai kebutuhan.</p>
+                    </div>
+                </div>
+                <div className="history-toolbar">
                     <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-stretch gap-2 w-full xl:w-auto">
                         <select
                             value={searchMode}
@@ -257,10 +273,11 @@ const AdminRiwayatTransaksi: React.FC = () => {
                     </div>
                 </div>
                  {syncMessage && (
-                    <div className="mb-4 p-3 rounded-md text-sm bg-secondary-light text-secondary text-center">
+                    <div className="notice notice--info" role="status" aria-live="polite">
                         {syncMessage}
                     </div>
                 )}
+                <div className="table-shell">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left text-gray-text">
                         <thead className="text-xs text-gray-text uppercase border-b border-zinc-800">
@@ -281,7 +298,7 @@ const AdminRiwayatTransaksi: React.FC = () => {
                             ) : !searchedMember ? (
                                  <tr><td colSpan={6} className="text-center py-10">Silakan masukkan nomor anggota atau nama untuk melihat riwayat.</td></tr>
                             ) : (
-                                combinedHistory.map(item => {
+                                visibleHistory.map(item => {
                                     const data = item.data;
                                     const periode = 'periode' in data ? data.periode : 'N/A';
                                     const totalSetoran = 'Jumlah_setoran' in data ? data.Jumlah_setoran : 0;
@@ -349,7 +366,16 @@ const AdminRiwayatTransaksi: React.FC = () => {
                         </tbody>
                     </table>
                 </div>
-            </div>
+                {searchedMember && !isLoading && (
+                    <TablePagination
+                        currentPage={currentPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={combinedHistory.length}
+                        onPageChange={setCurrentPage}
+                    />
+                )}
+                </div>
+            </section>
         </div>
     );
 };

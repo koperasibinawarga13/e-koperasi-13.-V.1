@@ -1,20 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Koperasi Bina 13 Warga</title>
+    <meta name="theme-color" content="#102A4C" />
+    <meta name="description" content="E-Koperasi 13 — layanan keuangan koperasi digital." />
+    <title>E-Koperasi 13</title>
 
     <!-- PWA Manifest -->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="%BASE_URL%manifest.json" />
 
     <!-- Favicon and Apple Touch Icon -->
-    <link rel="icon" href="/icons/logo-bina-warga.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/logo-bina-warga.svg" />
-    <link rel="mask-icon" href="/icons/logo-bina-warga.svg" color="#a3e635" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons/e-koperasi-mark.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="%BASE_URL%icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-touch-icon.png" />
+    <link rel="mask-icon" href="%BASE_URL%icons/e-koperasi-mark.svg" color="#102A4C" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
 
     <!-- Import Map (React 18 for compatibility) -->
@@ -53,26 +55,22 @@
         theme: {
           extend: {
             colors: {
-              // Dark Theme - Updated to rich navy with no flat black background
-              'background': '#071f3f',      // deep navy blue
-              'surface': '#111827',        // slate-950 for cards and panels
-              'sidebar': '#0b1b33',         // dark blue-black
-              'dark': '#ffffff',           // white (for main text)
-              'gray-text': '#cbd5e1',      // slate-300 for secondary text
-              
-              'primary': '#a3e635',        // lime-400
-              'primary-dark': '#84cc16',   // lime-500
-              'primary-light': 'rgba(163, 230, 53, 0.1)',
-              
-              'secondary': '#3b82f6',      // blue-500
-              'secondary-dark': '#2563eb', // blue-600
-              'secondary-light': 'rgba(59, 130, 246, 0.1)',
-              
-              'accent': '#f59e0b',        // amber-500
-              'accent-dark': '#d97706',   // amber-600
+              'background': '#F4F7FC',
+              'surface': '#FFFFFF',
+              'sidebar': '#102A4C',
+              'dark': '#172B4D',
+              'gray-text': '#64748B',
+              'primary': '#1769D2',
+              'primary-dark': '#1256B0',
+              'primary-light': '#EAF2FC',
+              'secondary': '#0D9488',
+              'secondary-dark': '#0B7D73',
+              'secondary-light': '#E6F5F3',
+              'accent': '#F59E0B',
+              'accent-dark': '#D97706',
             },
             fontFamily: {
-              sans: ['Poppins', 'sans-serif'],
+              sans: ['Inter', 'system-ui', 'sans-serif'],
             },
             animation: {
               'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
@@ -89,9 +87,13 @@
     </script>
 
 
-    <!-- Google Fonts -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -102,10 +104,36 @@
     <!-- ENTRY POINT -->
     <script type="module" src="./index.tsx"></script>
 
-    <!-- Service Worker Registration -->
+    <!-- Disable stale service-worker assets during Vite development. -->
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
+          if ('%DEV%' === 'true') {
+            const appScope = new URL('%BASE_URL%', window.location.origin).href;
+            const appWorker = new URL('%BASE_URL%sw.js', window.location.origin).href;
+            const cleanupKey = 'e-koperasi-dev-sw-cleanup';
+            const wasControlled = Boolean(navigator.serviceWorker.controller);
+
+            navigator.serviceWorker.getRegistrations()
+              .then(registrations => {
+                const appRegistrations = registrations.filter(registration => {
+                  const workers = [registration.active, registration.waiting, registration.installing].filter(Boolean);
+                  return registration.scope === appScope && workers.some(worker => worker.scriptURL === appWorker);
+                });
+
+                if (appRegistrations.length === 0) return false;
+                return Promise.all(appRegistrations.map(registration => registration.unregister())).then(() => true);
+              })
+              .then(unregistered => {
+                if (unregistered && wasControlled && sessionStorage.getItem(cleanupKey) !== 'done') {
+                  sessionStorage.setItem(cleanupKey, 'done');
+                  window.location.reload();
+                }
+              })
+              .catch(error => console.error('Failed to remove development service worker:', error));
+            return;
+          }
+
           navigator.serviceWorker.register('%BASE_URL%sw.js')
             .then(registration => {
               console.log('ServiceWorker registration successful with scope: ', registration.scope);

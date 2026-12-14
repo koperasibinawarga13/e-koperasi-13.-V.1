@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Header from '../../components/Header';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { Keuangan, Anggota } from '../../types';
@@ -167,49 +168,51 @@ const AnggotaRekeningKoran: React.FC = () => {
 
     return (
         <div>
-             <div className="bg-surface p-6 rounded-lg mb-8 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-4">
+             <Header title="Rekening Koran" />
+             <section className="detail-page-toolbar">
+                <div className="flex items-center gap-4 min-w-0">
                     <div className="flex items-center gap-4">
-                        <button onClick={() => navigate(-1)} className="flex-shrink-0 bg-zinc-800 p-2 rounded-full hover:bg-zinc-700 transition-colors">
+                        <button onClick={() => navigate(-1)} className="btn-secondary flex-shrink-0" aria-label="Kembali">
                             <ChevronLeftIcon className="w-5 h-5 text-dark" />
                         </button>
                         <div>
-                             <h1 className="text-xl sm:text-2xl font-bold text-dark">Rekening Koran</h1>
-                             <p className="text-sm text-gray-text">{anggota?.nama}</p>
+                             <div className="detail-page-heading"><h2>{anggota?.nama || 'Ringkasan transaksi anggota'}</h2></div>
+                             <p className="text-sm text-gray-text">Pilih rekening untuk melihat mutasi dan saldo.</p>
                         </div>
                     </div>
-                     <div className="w-full sm:w-auto flex flex-wrap items-center gap-4">
+                     <div className="detail-page-actions">
                         <select
                             id="account-select"
                             value={selectedAccount}
                             onChange={(e) => setSelectedAccount(e.target.value as AccountType)}
-                            className="w-full sm:w-64 bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark"
+                            className="toolbar-select"
                         >
                            {accountOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                         </select>
                         <button
                             onClick={handlePrintPdf}
                             disabled={isPrinting || transactionData.length === 0}
-                            className="flex-grow sm:flex-grow-0 inline-flex items-center gap-2 bg-secondary text-white px-4 py-2 rounded-lg hover:bg-secondary-dark transition-colors disabled:bg-zinc-700 disabled:cursor-not-allowed"
+                            className="btn-success"
                         >
                             <PrintIcon className="w-5 h-5" />
                             <span>{isPrinting ? 'Mencetak...' : 'Cetak PDF'}</span>
                         </button>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            {isLoading && <p className="text-center p-10 text-gray-text">Memuat riwayat transaksi...</p>}
+            {isLoading && <p className="table-empty-state">Memuat riwayat transaksi...</p>}
 
             {!isLoading && (
                 <>
-                    <div className="bg-surface p-6 rounded-xl mb-8">
+                    <section className="financial-detail-card">
                         <p className="text-sm text-gray-text">Saldo Terkini - {selectedAccountLabel}</p>
                         <p className="text-3xl font-bold text-primary">{formatCurrency(latestBalance)}</p>
-                    </div>
+                    </section>
 
-                    <div className="bg-surface p-6 rounded-xl">
-                         <h2 className="text-lg font-bold text-dark mb-4">Rincian Transaksi - {selectedAccountLabel}</h2>
+                    <section className="page-section">
+                         <div className="page-section-heading"><div><h2>Rincian Transaksi - {selectedAccountLabel}</h2><p>Riwayat transaksi dan saldo akhir per periode.</p></div></div>
+                         <div className="table-shell">
                          <div className="overflow-x-auto">
                             <table className="w-full text-sm text-left text-gray-text">
                                 <thead className="text-xs text-gray-text uppercase border-b border-zinc-800">
@@ -244,7 +247,8 @@ const AnggotaRekeningKoran: React.FC = () => {
                                 </tbody>
                             </table>
                          </div>
-                    </div>
+                         </div>
+                    </section>
                 </>
             )}
         </div>

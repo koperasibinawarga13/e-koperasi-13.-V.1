@@ -5,13 +5,17 @@ import { PengajuanPinjaman } from '../../types';
 import { CheckIcon, XMarkIcon } from '../../components/icons/Icons';
 import { getAllPengajuanPinjaman, updatePengajuanStatus } from '../../services/pinjamanService';
 import Modal from '../../components/Modal';
+import TablePagination from '../../components/TablePagination';
 
 type StatusFilter = 'Semua' | 'Menunggu Persetujuan' | 'Disetujui' | 'Ditolak';
+const PAGE_SIZE = 10;
 
 const AdminPinjaman: React.FC = () => {
     const [pinjamanList, setPinjamanList] = useState<PengajuanPinjaman[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<StatusFilter>('Menunggu Persetujuan');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
     
     // State for action modal
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -63,61 +67,85 @@ const AdminPinjaman: React.FC = () => {
     };
 
     const filteredPinjaman = useMemo(() => {
-        if (activeTab === 'Semua') {
-            return pinjamanList;
-        }
-        return pinjamanList.filter(p => p.status === activeTab);
-    }, [pinjamanList, activeTab]);
+        const query = searchTerm.trim().toLowerCase();
+        return pinjamanList.filter(p => {
+            const matchesStatus = activeTab === 'Semua' || p.status === activeTab;
+            const matchesSearch = !query ||
+                p.nama_anggota.toLowerCase().includes(query) ||
+                p.no_anggota.toLowerCase().includes(query);
+            return matchesStatus && matchesSearch;
+        });
+    }, [pinjamanList, activeTab, searchTerm]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [activeTab, searchTerm]);
+
+    useEffect(() => {
+        const lastPage = Math.max(1, Math.ceil(filteredPinjaman.length / PAGE_SIZE));
+        setCurrentPage(page => Math.min(page, lastPage));
+    }, [filteredPinjaman.length]);
+
+    const visiblePinjaman = filteredPinjaman.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
     };
 
     const StatusBadge: React.FC<{ status: PengajuanPinjaman['status'] }> = ({ status }) => {
-        const baseClasses = 'px-2 py-1 text-xs font-semibold rounded-full';
-        let colorClasses = '';
-        switch (status) {
-            case 'Menunggu Persetujuan':
-                colorClasses = 'bg-amber-100 text-amber-700';
-                break;
-            case 'Disetujui':
-                colorClasses = 'bg-green-100 text-green-700';
-                break;
-            case 'Ditolak':
-                colorClasses = 'bg-red-100 text-red-700';
-                break;
-            default:
-                colorClasses = 'bg-slate-100 text-slate-600';
-        }
-        return <span className={`${baseClasses} ${colorClasses}`}>{status}</span>;
+        const statusClass = status === 'Menunggu Persetujuan'
+            ? 'status-badge--warning'
+            : status === 'Disetujui'
+                ? 'status-badge--success'
+                : 'status-badge--danger';
+        return <span className={`status-badge ${statusClass}`}>{status}</span>;
     };
 
     return (
         <div>
             <Header title="Pengajuan Pinjaman" />
-            <div className="bg-surface p-6 rounded-xl shadow-md">
-                <div className="border-b border-slate-200 mb-6">
-                    <nav className="-mb-px flex space-x-6">
+            <section className="page-section">
+                <div className="page-section-heading">
+                    <div>
+                        <h2>Daftar Pengajuan</h2>
+                        <p>Tinjau status dan kelola permohonan pinjaman anggota.</p>
+                    </div>
+                    <span className="page-section-count">{filteredPinjaman.length.toLocaleString('id-ID')} pengajuan</span>
+                </div>
+                <div className="loan-list-toolbar">
+                    <nav className="loan-tabs" aria-label="Filter status pengajuan">
                         {(['Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Semua'] as StatusFilter[]).map(tab => (
                             <button
+                                type="button"
                                 key={tab}
                                 onClick={() => setActiveTab(tab)}
-                                className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm ${
-                                    activeTab === tab
-                                        ? 'border-primary text-primary'
-                                        : 'border-transparent text-gray-text hover:text-dark hover:border-slate-300'
-                                }`}
+                                className={`loan-tab ${activeTab === tab ? 'is-active' : ''}`}
+                                aria-pressed={activeTab === tab}
                             >
                                 {tab}
                             </button>
                         ))}
                     </nav>
+                    <label className="toolbar-search loan-search">
+                        <span className="sr-only">Cari nama atau nomor anggota</span>
+                        <input
+                            type="search"
+                            value={searchTerm}
+                            onChange={event => setSearchTerm(event.target.value)}
+                            placeholder="Cari nama atau nomor anggota"
+                        />
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-4-4" />
+                        </svg>
+                    </label>
                 </div>
 
+                <div className="table-shell">
                 <div className="overflow-x-auto">
                     {isLoading ? (
-                        <p className="text-center py-10 text-gray-text">Memuat data pengajuan...</p>
-                    ) : filteredPinjaman.length > 0 ? (
+                        <p className="table-empty-state">Memuat data pengajuan...</p>
+                    ) : visiblePinjaman.length > 0 ? (
                         <table className="w-full text-sm text-left text-gray-text">
                             <thead className="text-xs text-gray-text uppercase">
                                 <tr>
@@ -133,7 +161,7 @@ const AdminPinjaman: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredPinjaman.map(p => (
+                                {visiblePinjaman.map(p => (
                                     <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50 transition-colors">
                                         <td className="px-4 py-3">
                                             <Link to={`/admin/pinjaman/${p.id}`} className="text-primary font-semibold hover:underline">
@@ -151,16 +179,20 @@ const AdminPinjaman: React.FC = () => {
                                             {p.status === 'Menunggu Persetujuan' ? (
                                                 <div className="flex justify-center gap-2">
                                                     <button
+                                                        type="button"
                                                         onClick={() => handleActionClick(p, 'Disetujui')}
-                                                        className="p-2 rounded-full bg-green-100 text-green-600 hover:bg-green-200"
+                                                        className="icon-action-button loan-action-approve"
                                                         title="Setujui"
+                                                        aria-label={`Setujui pengajuan ${p.nama_anggota}`}
                                                     >
                                                         <CheckIcon className="w-4 h-4" />
                                                     </button>
                                                     <button
+                                                        type="button"
                                                         onClick={() => handleActionClick(p, 'Ditolak')}
-                                                        className="p-2 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
+                                                        className="icon-action-button icon-action-button--danger"
                                                         title="Tolak"
+                                                        aria-label={`Tolak pengajuan ${p.nama_anggota}`}
                                                     >
                                                         <XMarkIcon className="w-4 h-4" />
                                                     </button>
@@ -174,10 +206,19 @@ const AdminPinjaman: React.FC = () => {
                             </tbody>
                         </table>
                     ) : (
-                        <p className="text-center py-10 text-gray-text">Tidak ada pengajuan dengan status '{activeTab}'.</p>
+                        <p className="table-empty-state">Tidak ada pengajuan dengan status “{activeTab}”.</p>
                     )}
                 </div>
-            </div>
+                {!isLoading && (
+                    <TablePagination
+                        currentPage={currentPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={filteredPinjaman.length}
+                        onPageChange={setCurrentPage}
+                    />
+                )}
+                </div>
+            </section>
             
             <Modal isOpen={isModalOpen} onClose={closeModal} title={`${actionType} Pengajuan Pinjaman`}>
                 <div>

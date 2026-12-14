@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
-import { MenuIcon } from '../../components/icons/Icons';
+import { LayoutUiProvider } from '../../context/LayoutUiContext';
 import { useAuth } from '../../context/AuthContext';
 import Modal from '../../components/Modal';
 import { getMaintenanceMode, setMaintenanceMode } from '../../services/pengaturanService';
@@ -11,7 +12,11 @@ const AdminLayout: React.FC = () => {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const toggleSidebar = () => {
-    setSidebarCollapsed(!isSidebarCollapsed);
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      setMobileMenuOpen(open => !open);
+    } else {
+      setSidebarCollapsed(collapsed => !collapsed);
+    }
   };
 
   const { user } = useAuth();
@@ -47,6 +52,7 @@ const AdminLayout: React.FC = () => {
   };
 
   return (
+    <LayoutUiProvider value={{ toggleSidebar }}>
     <div className="bg-background min-h-screen text-dark">
       <Sidebar 
         isCollapsed={isSidebarCollapsed} 
@@ -58,20 +64,20 @@ const AdminLayout: React.FC = () => {
         {/* Hamburger Button for Mobile */}
         <button 
           onClick={() => setMobileMenuOpen(true)} 
-          className="md:hidden fixed top-4 left-4 z-20 p-2 bg-surface/80 backdrop-blur-sm rounded-full text-dark"
+          className="mobile-menu-toggle"
           aria-label="Open sidebar"
         >
-          <MenuIcon className="w-6 h-6" />
+          <Menu size={20} />
         </button>
-        <main className={`flex-1 p-3 sm:p-4 md:p-8 transition-all duration-300 ease-in-out ml-0 ${isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64'}`}>
+        <main className={`app-main ${isSidebarCollapsed ? 'app-main--collapsed' : 'app-main--expanded'}`}>
           {user?.role === 'admin' && (
-            <div className="fixed top-4 right-4 z-30">
+            <div className="maintenance-control">
               <button
                 onClick={() => setMaintModalOpen(true)}
-                className="bg-yellow-500 text-black px-3 py-2 rounded-lg shadow-lg font-semibold"
+                className="px-3 py-2 rounded-lg font-semibold"
                 title="Toggle Maintenance Mode"
               >
-                Maintenance
+                Mode pemeliharaan
               </button>
             </div>
           )}
@@ -95,6 +101,7 @@ const AdminLayout: React.FC = () => {
         </main>
       </div>
     </div>
+    </LayoutUiProvider>
   );
 };
 

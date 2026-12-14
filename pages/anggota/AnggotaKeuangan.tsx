@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Header from '../../components/Header';
 import { Keuangan, Anggota } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { getAnggotaById } from '../../services/anggotaService';
@@ -80,48 +81,50 @@ export const AnggotaKeuangan: React.FC = () => {
     };
 
     const DetailCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-        <div className="bg-surface p-6 rounded-xl shadow-md mb-8">
-            <h3 className="text-lg sm:text-xl font-bold text-dark pb-3 mb-4">{title}</h3>
+        <section className="financial-detail-card">
+            <h2>{title}</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4">
                 {children}
             </div>
-        </div>
+        </section>
     );
 
     const InfoItem: React.FC<{ label: string; value: string | number; isCurrency?: boolean }> = ({ label, value, isCurrency = true }) => {
         const isNegative = typeof value === 'number' && value < 0;
         return (
-            <div>
+            <div className="financial-info-item">
                 <p className="text-sm text-gray-text">{label}</p>
-                <p className={`font-semibold ${isNegative ? 'text-red-600' : 'text-dark'}`}>{isCurrency ? formatCurrency(value as number) : value}</p>
+                <p className={`financial-info-value ${isNegative ? 'text-red-600' : 'text-dark'}`}>{isCurrency ? formatCurrency(value as number) : value}</p>
             </div>
         );
     };
     
     return (
         <div>
-            {/* Custom Header Section */}
-            <div className="bg-surface p-6 rounded-lg mb-8 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-                <div className="flex items-center space-x-3">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-dark">Rincian Keuangan</h1>
+            <Header title="Rincian Keuangan" />
+            <section className="detail-page-toolbar">
+                <div className="profile-identity-inline">
                     {anggota && (
-                        <div className="hidden md:flex items-center space-x-3 text-gray-text pl-3 ml-1">
+                        <div className="flex items-center gap-3">
                             {anggota.photoURL ? (
                                 <img src={anggota.photoURL} alt={anggota.nama} className="w-8 h-8 rounded-full object-cover" />
                             ) : (
                                 <UserCircleIcon className="w-8 h-8 text-zinc-400" />
                             )}
-                            <span className="font-medium">{anggota.nama}</span>
+                            <div>
+                                <h2>{anggota.nama}</h2>
+                                <p>No. Anggota: {anggota.no_anggota}</p>
+                            </div>
                         </div>
                     )}
                 </div>
-                 <div className="flex flex-wrap items-center gap-4">
-                    <div>
+                 <div className="detail-page-actions">
+                    <label className="sr-only" htmlFor="month-select">Periode laporan</label>
                         <select
                             id="month-select"
                             value={selectedMonth}
                             onChange={(e) => setSelectedMonth(e.target.value)}
-                            className="w-48 bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary text-dark"
+                            className="toolbar-select"
                             disabled={isLoading || availableMonths.length <= 1}
                         >
                            {(availableMonths.length > 0) ? 
@@ -129,33 +132,32 @@ export const AnggotaKeuangan: React.FC = () => {
                                 : <option>Memuat...</option>
                            }
                         </select>
-                    </div>
                     <Link 
                         to="/anggota/slip" 
                         state={{ slipData: data }} 
-                        className={`inline-flex items-center gap-2 bg-zinc-700 px-4 py-2 rounded-lg hover:bg-zinc-600 transition-colors ${!data ? 'pointer-events-none opacity-50' : ''}`}
+                        className={`btn-secondary ${!data ? 'pointer-events-none opacity-50' : ''}`}
                         aria-disabled={!data}
                     >
                         <PrintIcon className="w-5 h-5 text-dark" />
                         <span className="text-dark font-semibold">Cetak Slip</span>
                     </Link>
-                    <Link 
+                    <Link
                         to="/anggota/rekening-koran" 
-                        className={`inline-flex items-center gap-2 bg-zinc-700 px-4 py-2 rounded-lg hover:bg-zinc-600 transition-colors ${!data ? 'pointer-events-none opacity-50' : ''}`}
+                        className={`btn-secondary ${!data ? 'pointer-events-none opacity-50' : ''}`}
                         aria-disabled={!data}
                     >
                         <ClipboardDocumentListIcon className="w-5 h-5 text-dark" />
                         <span className="text-dark font-semibold">Rekening Koran</span>
                     </Link>
                  </div>
-            </div>
+            </section>
 
             {isLoading && (
-                 <p className="text-center p-10 text-gray-text">Memuat rincian keuangan...</p>
+                 <p className="table-empty-state">Memuat rincian keuangan...</p>
             )}
             
             {!isLoading && !data && (
-                <p className="text-center p-10 text-gray-text">Data keuangan tidak ditemukan. Silakan hubungi admin jika terjadi kesalahan.</p>
+                <p className="table-empty-state">Data keuangan tidak ditemukan. Silakan hubungi admin jika terjadi kesalahan.</p>
             )}
 
             {!isLoading && data && (

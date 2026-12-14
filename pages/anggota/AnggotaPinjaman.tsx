@@ -314,27 +314,27 @@ const AnggotaPinjaman: React.FC = () => {
         <div>
             <Header title="Pengajuan Pinjaman Anggota" />
             
-            <div className="bg-surface rounded-xl mb-8 p-6">
-                <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Sisa Pinjaman Anda</h2>
+            <section className="page-section">
+                <div className="page-section-heading"><div><h2>Sisa Pinjaman Anda</h2><p>Ringkasan saldo pinjaman yang masih berjalan.</p></div></div>
                  <div className="px-0 pb-0">
                     {isLoading ? <p className="text-gray-text">Memuat data sisa pinjaman...</p> : keuangan ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="bg-zinc-800 p-4 rounded-lg">
+                            <div className="financial-info-item">
                                 <p className="text-sm text-amber-400 font-medium">Sisa Pinjaman Berjangka</p>
                                 <p className="text-xl md:text-2xl font-bold text-dark">{formatCurrency(keuangan.akhir_pinjaman_berjangka)}</p>
                             </div>
-                            <div className="bg-zinc-800 p-4 rounded-lg">
+                            <div className="financial-info-item">
                                 <p className="text-sm text-orange-400 font-medium">Sisa Pinjaman Khusus</p>
                                 <p className="text-xl md:text-2xl font-bold text-dark">{formatCurrency(keuangan.akhir_pinjaman_khusus)}</p>
                             </div>
                         </div>
                     ) : <p className="text-gray-text">Data pinjaman tidak ditemukan.</p>}
                 </div>
-            </div>
+            </section>
 
-            <div className="bg-surface rounded-xl">
-                <h2 className="text-lg md:text-xl font-bold text-dark p-4 -m-0">Simulasi & Pengajuan Kredit</h2>
-                 <nav className="flex border-b border-zinc-800 px-2">
+            <section className="page-section">
+                <div className="page-section-heading"><div><h2>Simulasi & Pengajuan Kredit</h2><p>Simulasikan cicilan atau kirim pengajuan pinjaman.</p></div></div>
+                 <nav className="loan-tabs flex border-b border-zinc-800 px-2" aria-label="Jenis pengajuan pinjaman">
                     <button 
                         onClick={() => {setActiveTab('berjangka'); setSubmitMessage({type: '', text: ''})}} 
                         className={`py-3 px-4 font-semibold text-sm transition-colors duration-200 ${
@@ -368,7 +368,7 @@ const AnggotaPinjaman: React.FC = () => {
                  </nav>
 
                 {activeTab === 'berjangka' ? (
-                    <div className="p-6">
+                    <div className="loan-form-panel p-6">
                         <form onSubmit={handleCalculate} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-end">
                             <div>
                                 <label htmlFor="pokok" className="block text-sm font-medium text-gray-text">Pokok Pinjaman (IDR)</label>
@@ -400,19 +400,19 @@ const AnggotaPinjaman: React.FC = () => {
                                 </div>
                             </div>
                             <div className="md:col-span-2 lg:col-span-4">
-                                <button type="submit" className="w-full bg-primary text-black py-2.5 px-4 rounded-lg font-semibold hover:bg-primary-dark">Hitung Simulasi</button>
+                                <button type="submit" className="btn-primary w-full">Hitung Simulasi</button>
                             </div>
                         </form>
                         {simulasi && (
                         <div className="mt-8 text-center border-t border-zinc-800 pt-6">
-                            <button onClick={handleAjukanPinjamanBerjangka} disabled={isSubmitting} className="bg-secondary text-white py-3 px-8 rounded-lg font-bold text-base md:text-lg hover:bg-secondary-dark disabled:bg-zinc-700">
+                            <button onClick={handleAjukanPinjamanBerjangka} disabled={isSubmitting} className="btn-success">
                                 {isSubmitting ? 'Mengirim...' : 'Yakin & Ajukan Pinjaman Ini'}
                             </button>
                         </div>
                         )}
                     </div>
                 ) : activeTab === 'khusus' ? (
-                    <div className="p-6">
+                    <div className="loan-form-panel p-6">
                          <form onSubmit={handleAjukanPinjamanKhusus} className="space-y-4">
                              <div>
                                 <label htmlFor="pokokKhusus" className="block text-sm font-medium text-gray-text">Jumlah Pinjaman (IDR)</label>
@@ -427,14 +427,14 @@ const AnggotaPinjaman: React.FC = () => {
                                 <input type="date" id="rencanaPelunasan" value={rencanaPelunasanKhusus} onChange={e => setRencanaPelunasanKhusus(e.target.value)} className="mt-1 block w-full bg-zinc-800 rounded-md py-2 px-3 text-dark" />
                             </div>
                              <div className="text-center pt-2">
-                                 <button type="submit" disabled={isSubmitting} className="bg-secondary text-white py-2 px-6 rounded-lg font-semibold hover:bg-secondary-dark disabled:bg-zinc-700">
+                                 <button type="submit" disabled={isSubmitting} className="btn-success">
                                      {isSubmitting ? 'Mengirim...' : 'Ajukan Pinjaman Khusus'}
                                  </button>
                              </div>
                          </form>
                     </div>
                 ) : ( // Pelunasan Tab
-                     <div className="p-6">
+                     <div className="loan-form-panel p-6">
                         <h3 className="text-lg font-bold text-dark mb-4">Simulasi Pelunasan Pinjaman Berjangka</h3>
                         {sisaPokokPinjaman > 0 ? (
                             <div className="space-y-4">
@@ -492,7 +492,7 @@ const AnggotaPinjaman: React.FC = () => {
                                 </div>
                              </div>
                         </div>
-                        <div className="mt-8 overflow-x-auto">
+                        <div className="table-shell mt-8 overflow-x-auto">
                              <h3 className="font-bold text-base md:text-lg text-dark mb-4">Tabel Angsuran Kredit Anda (IDR)</h3>
                             <table className="w-full text-sm text-left text-gray-text">
                                 <thead className="text-xs text-gray-text uppercase border-b border-zinc-800"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">Tanggal</th><th className="px-4 py-3 text-right">Angsuran Pokok</th><th className="px-4 py-3 text-right">Angsuran Bunga</th><th className="px-4 py-3 text-right">Total Angsuran/Bln</th><th className="px-4 py-3 text-right">Saldo Pinjaman</th></tr></thead>
@@ -503,9 +503,10 @@ const AnggotaPinjaman: React.FC = () => {
                         </div>
                     </div>
                 )}
-            </div>
-            <div className="mt-8 bg-surface p-6 rounded-xl">
-                 <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Riwayat Pengajuan Pinjaman</h2>
+            </section>
+            <section className="page-section">
+                 <div className="page-section-heading"><div><h2>Riwayat Pengajuan Pinjaman</h2><p>Status dan rincian pengajuan pinjaman Anda.</p></div></div>
+                 <div className="table-shell">
                  <div className="overflow-x-auto">
                      {isLoading ? <p className="text-gray-text">Memuat riwayat...</p> : riwayat.length > 0 ? (
                          <table className="w-full text-sm text-left text-gray-text">
@@ -546,7 +547,8 @@ const AnggotaPinjaman: React.FC = () => {
                          </table>
                      ) : <p className="text-center text-gray-text py-6">Anda belum pernah mengajukan pinjaman.</p>}
                  </div>
-            </div>
+                 </div>
+            </section>
         </div>
     );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Header from '../../components/Header';
 import { Pengumuman } from '../../types';
 import { PlusIcon, PencilIcon, TrashIcon } from '../../components/icons/Icons';
@@ -6,6 +6,9 @@ import Modal from '../../components/Modal';
 import { getPengumuman, addPengumuman, updatePengumuman, deletePengumuman } from '../../services/pengumumanService';
 import { useAuth } from '../../context/AuthContext';
 import RichTextEditor from '../../components/RichTextEditor';
+import TablePagination from '../../components/TablePagination';
+
+const PAGE_SIZE = 10;
 
 const AdminPengumuman: React.FC = () => {
     const { user } = useAuth();
@@ -14,6 +17,8 @@ const AdminPengumuman: React.FC = () => {
     const [selectedPengumuman, setSelectedPengumuman] = useState<Pengumuman | null>(null);
     const [formData, setFormData] = useState({ judul: '', isi: '' });
     const [isLoading, setIsLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
 
     useEffect(() => {
         const fetchPengumuman = async () => {
@@ -73,18 +78,54 @@ const AdminPengumuman: React.FC = () => {
         }
     };
 
+    const filteredPengumuman = useMemo(() => {
+        const query = searchTerm.trim().toLowerCase();
+        return pengumumanList.filter(item =>
+            !query ||
+            item.judul.toLowerCase().includes(query) ||
+            item.penulis.toLowerCase().includes(query)
+        );
+    }, [pengumumanList, searchTerm]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm]);
+
+    useEffect(() => {
+        const lastPage = Math.max(1, Math.ceil(filteredPengumuman.length / PAGE_SIZE));
+        setCurrentPage(page => Math.min(page, lastPage));
+    }, [filteredPengumuman.length]);
+
+    const visiblePengumuman = filteredPengumuman.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
     return (
         <div>
             <Header title="Kelola Pengumuman & Berita Produk" />
-            <div className="bg-surface p-6 rounded-xl">
-                <div className="flex justify-end mb-6">
-                    <button onClick={() => openModal()} className="bg-primary text-black px-4 py-2 rounded-lg font-semibold hover:bg-primary-dark transition-colors flex items-center gap-2">
+            <section className="page-section">
+                <div className="page-section-heading">
+                    <div>
+                        <h2>Daftar Pengumuman</h2>
+                        <p>Kelola berita dan informasi yang ditampilkan kepada anggota.</p>
+                    </div>
+                    <span className="page-section-count">{filteredPengumuman.length.toLocaleString('id-ID')} konten</span>
+                </div>
+                <div className="page-toolbar">
+                    <label className="toolbar-search">
+                        <span className="sr-only">Cari judul atau penulis pengumuman</span>
+                        <input type="search" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Cari judul atau penulis" />
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-4-4" />
+                        </svg>
+                    </label>
+                    <button onClick={() => openModal()} className="btn-primary flex items-center gap-2">
                         <PlusIcon className="w-5 h-5" />
                         Buat Konten Baru
                     </button>
                 </div>
+                <div className="table-shell">
                 <div className="overflow-x-auto">
-                    {isLoading ? <p className="text-gray-text">Memuat data pengumuman...</p> : (
+                    {isLoading ? <p className="table-empty-state">Memuat data pengumuman...</p> : (
                         <table className="w-full text-sm text-left text-gray-text">
                             <thead className="text-xs text-gray-text uppercase border-b border-zinc-800">
                                 <tr>
@@ -95,7 +136,7 @@ const AdminPengumuman: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {pengumumanList.map((item) => (
+                                {visiblePengumuman.map((item) => (
                                     <tr key={item.id} className="hover:bg-zinc-800/50">
                                         <td className="px-6 py-4 font-medium text-dark">{item.judul}</td>
                                         <td className="px-6 py-4">{new Date(item.tanggal).toLocaleDateString('id-ID')}</td>
@@ -106,11 +147,18 @@ const AdminPengumuman: React.FC = () => {
                                         </td>
                                     </tr>
                                 ))}
+                                {!visiblePengumuman.length && (
+                                    <tr><td colSpan={4} className="table-empty-state">Tidak ada pengumuman yang sesuai dengan pencarian.</td></tr>
+                                )}
                             </tbody>
                         </table>
                     )}
                 </div>
-            </div>
+                {!isLoading && (
+                    <TablePagination currentPage={currentPage} pageSize={PAGE_SIZE} totalItems={filteredPengumuman.length} onPageChange={setCurrentPage} />
+                )}
+                </div>
+            </section>
 
             <Modal isOpen={isModalOpen} onClose={closeModal} title={selectedPengumuman ? 'Edit Konten' : 'Buat Konten Baru'}>
                 <form onSubmit={handleSave} className="space-y-4">
