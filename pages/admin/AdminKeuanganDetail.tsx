@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Header from '../../components/Header';
 import { Keuangan } from '../../types';
-import { getKeuanganByNoAnggota, getAvailableLaporanMonths, getLaporanBulanan } from '../../services/keuanganService';
+import { getKeuanganByNoAnggota, getAvailableLaporanMonths, getLaporanBulanan, recalculateMemberFinancialDataFromMonth } from '../../services/keuanganService';
 import { ChevronLeftIcon } from '../../components/icons/Icons';
 
 const AdminKeuanganDetail: React.FC = () => {
@@ -11,6 +11,8 @@ const AdminKeuanganDetail: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [availableMonths, setAvailableMonths] = useState<string[]>([]);
     const [selectedMonth, setSelectedMonth] = useState<string>('latest');
+    const [isRecalculating, setIsRecalculating] = useState(false);
+    const [recalculationNotice, setRecalculationNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
     useEffect(() => {
         const fetchMonths = async () => {
@@ -38,6 +40,61 @@ const AdminKeuanganDetail: React.FC = () => {
         };
         fetchData();
     }, [no_anggota, selectedMonth]);
+
+    const handleRecalculate = async () => {
+        if (!no_anggota || !data) return;
+
+        const period = selectedMonth === 'latest' ? data.periode : selectedMonth;
+        if (!period) {
+            setRecalculationNotice({ type: 'error', text: 'Periode laporan tidak tersedia untuk direkalkulasi.' });
+            return;
+        }
+
+        setIsRecalculating(true);
+        setRecalculationNotice(null);
+        try {
+            const updatedPeriods = await recalculateMemberFinancialDataFromMonth(
+                no_anggota,
+                period,
+                selectedMonth !== 'latest'
+            );
+            if (updatedPeriods.length === 0) {
+                setRecalculationNotice({
+                    type: 'info',
+                    text: `Tidak ada log unggahan untuk anggota ${no_anggota} pada periode ${period}. Data laporan tidak diubah.`,
+                });
+                return;
+            }
+
+            setIsLoading(true);
+            const refreshedData = selectedMonth === 'latest'
+                ? await getKeuanganByNoAnggota(no_anggota)
+                : await getLaporanBulanan(no_anggota, selectedMonth);
+
+            if (refreshedData) {
+                setData(refreshedData);
+                const months = await getAvailableLaporanMonths(no_anggota);
+                setAvailableMonths(['latest', ...months]);
+                setRecalculationNotice({
+                    type: 'success',
+                    text: `Rekalkulasi berhasil. ${updatedPeriods.length} periode diperbarui untuk anggota ${no_anggota}.`,
+                });
+            } else {
+                setRecalculationNotice({
+                    type: 'error',
+                    text: 'Rekalkulasi selesai, tetapi laporan terbaru gagal dimuat ulang.',
+                });
+            }
+        } catch (error) {
+            setRecalculationNotice({
+                type: 'error',
+                text: error instanceof Error ? error.message : 'Gagal melakukan rekalkulasi laporan.',
+            });
+        } finally {
+            setIsLoading(false);
+            setIsRecalculating(false);
+        }
+    };
 
     const formatCurrency = (amount: number | undefined) => {
         if (typeof amount !== 'number') return 'Rp 0';
@@ -113,19 +170,43 @@ const AdminKeuanganDetail: React.FC = () => {
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
                         className="w-48 bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary text-dark"
-                        disabled={isLoading || availableMonths.length <= 1}
+                        disabled={isLoading || isRecalculating || availableMonths.length <= 1}
                     >
                         {(availableMonths.length > 0) ? 
                             availableMonths.map(renderMonthOption)
                             : <option>Memuat...</option>
                         }
                     </select>
+                    <button
+                        type="button"
+                        onClick={handleRecalculate}
+                        disabled={isLoading || isRecalculating || !(selectedMonth === 'latest' ? data.periode : selectedMonth)}
+                        className="inline-flex items-center justify-center bg-primary text-black px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary-dark disabled:bg-zinc-700 disabled:text-gray-text"
+                    >
+                        {isRecalculating ? 'Memproses...' : 'Update & Rekalkulasi'}
+                    </button>
                     <Link to="/admin/laporan" className="inline-flex items-center gap-2 text-sm font-medium bg-zinc-700 px-4 py-2 rounded-lg hover:bg-zinc-600 transition-colors text-dark">
                         <ChevronLeftIcon className="w-5 h-5" />
                         Kembali
                     </Link>
                 </div>
             </div>
+
+            {recalculationNotice && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className={`mb-6 p-3 rounded-md text-sm ${
+                        recalculationNotice.type === 'success'
+                            ? 'bg-secondary-light text-secondary'
+                            : recalculationNotice.type === 'error'
+                                ? 'bg-red-500/10 text-red-400'
+                                : 'bg-amber-500/10 text-amber-400'
+                    }`}
+                >
+                    {recalculationNotice.text}
+                </div>
+            )}
 
             {isLoading ? <div className="text-center p-10 text-gray-text">Memuat data periode...</div> : (
             <>

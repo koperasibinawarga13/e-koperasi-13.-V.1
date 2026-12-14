@@ -403,6 +403,76 @@ export const rebuildFinancialDataFromMonth = async (startMonth: string): Promise
     }
 };
 
+export const recalculateMemberFinancialDataFromMonth = async (
+    no_anggota: string,
+    startMonth: string,
+    includeFollowingPeriods: boolean
+): Promise<string[]> => {
+    const memberNo = no_anggota.trim();
+    if (!memberNo) throw new Error('Nomor anggota tidak valid.');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth)) throw new Error('Periode laporan tidak valid.');
+
+    const logSnapshot = await getDocs(query(
+        collection(db, 'transaksi_logs'),
+        where('no_anggota', '==', memberNo)
+    ));
+    const uploadLogs = logSnapshot.docs
+        .map(logDoc => ({ ...(logDoc.data() as TransaksiLog), id: logDoc.id }))
+        .filter(log =>
+            log.type === 'UPLOAD BULANAN' &&
+            /^\d{4}-(0[1-9]|1[0-2])$/.test(log.periode) &&
+            log.periode >= startMonth &&
+            (includeFollowingPeriods || log.periode === startMonth)
+        );
+
+    const logsByMonth = new Map<string, TransaksiLog[]>();
+    uploadLogs.forEach(log => {
+        const monthLogs = logsByMonth.get(log.periode) || [];
+        monthLogs.push({ ...log, no_anggota: memberNo });
+        logsByMonth.set(log.periode, monthLogs);
+    });
+
+    if (!logsByMonth.has(startMonth)) return [];
+
+    const periods = [...logsByMonth.keys()].sort((a, b) => a.localeCompare(b));
+    const memberDocRef = doc(db, 'keuangan', memberNo);
+    const memberDocSnap = await getDoc(memberDocRef);
+    const currentState = memberDocSnap.exists()
+        ? memberDocSnap.data() as Keuangan
+        : createEmptyKeuangan(memberNo);
+    let latestState: Keuangan | undefined;
+
+    for (const month of periods) {
+        let previousState = latestState;
+
+        if (!previousState) {
+            const [year, monthNumber] = month.split('-').map(Number);
+            const previousMonth = monthNumber === 1
+                ? `${year - 1}-12`
+                : `${year}-${String(monthNumber - 1).padStart(2, '0')}`;
+            const previousHistoryRef = doc(db, 'keuangan', memberNo, 'history', previousMonth);
+            const previousHistorySnap = await getDoc(previousHistoryRef);
+            previousState = previousHistorySnap.exists()
+                ? previousHistorySnap.data() as Keuangan
+                : currentState;
+        }
+
+        latestState = buildHistoryFromLogs(previousState, logsByMonth.get(month)!);
+        const historyDocRef = doc(db, 'keuangan', memberNo, 'history', month);
+        const batch = writeBatch(db);
+        batch.set(historyDocRef, latestState);
+        await batch.commit();
+    }
+
+    if (latestState && (!currentState.periode || (latestState.periode || '') >= currentState.periode)) {
+        const batch = writeBatch(db);
+        batch.set(memberDocRef, latestState, { merge: true });
+        await batch.commit();
+    }
+
+    return periods;
+};
+
 export const deleteUploadSession = async (month: string, sessionId: string): Promise<void> => {
     const sessionDocRef = doc(uploadSessionsCollectionRef, sessionId);
     const logs = await getLogsByUploadSession(month, sessionId);
