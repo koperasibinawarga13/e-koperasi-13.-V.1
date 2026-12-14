@@ -1,16 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Header from '../../components/Header';
-import { Keuangan } from '../../types';
-import { getKeuanganByNoAnggota, getAvailableLaporanMonths, getLaporanBulanan } from '../../services/keuanganService';
+import { Keuangan, TransaksiBulanan } from '../../types';
+import { correctPastTransaction, getKeuanganByNoAnggota, getAvailableLaporanMonths, getLaporanBulanan } from '../../services/keuanganService';
+import { createLogFromHistory, getLogsByAnggota } from '../../services/transaksiLogService';
 import { ChevronLeftIcon } from '../../components/icons/Icons';
+import { useAuth } from '../../context/AuthContext';
 
 const AdminKeuanganDetail: React.FC = () => {
     const { no_anggota } = useParams<{ no_anggota: string }>();
+    const { user } = useAuth();
     const [data, setData] = useState<Keuangan | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [availableMonths, setAvailableMonths] = useState<string[]>([]);
     const [selectedMonth, setSelectedMonth] = useState<string>('latest');
+    const [isRecalculating, setIsRecalculating] = useState(false);
+    const [recalculationMessage, setRecalculationMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     useEffect(() => {
         const fetchMonths = async () => {
@@ -38,6 +43,62 @@ const AdminKeuanganDetail: React.FC = () => {
         };
         fetchData();
     }, [no_anggota, selectedMonth]);
+
+    const handleUpdateAndRecalculate = async () => {
+        const period = selectedMonth === 'latest' ? data?.periode : selectedMonth;
+        if (!no_anggota || !data || !period || data.periode !== period || data.no_anggota.toUpperCase() !== no_anggota.toUpperCase()) {
+            setRecalculationMessage({ type: 'error', text: 'Data anggota atau periode tidak valid untuk direkalkulasi.' });
+            return;
+        }
+
+        setIsRecalculating(true);
+        setRecalculationMessage(null);
+        try {
+            const logs = await getLogsByAnggota(no_anggota);
+            const existingLog = logs.find(log => log.periode === period);
+            const log = existingLog || await createLogFromHistory(data);
+            const transactionData: TransaksiBulanan = {
+                no_anggota: data.no_anggota,
+                nama_angota: data.nama_angota,
+                admin_nama: user?.name || 'Admin',
+                tanggal_transaksi: data.tanggal_transaksi,
+                transaksi_simpanan_pokok: data.transaksi_simpanan_pokok,
+                transaksi_simpanan_wajib: data.transaksi_simpanan_wajib,
+                transaksi_simpanan_sukarela: data.transaksi_simpanan_sukarela,
+                transaksi_simpanan_wisata: data.transaksi_simpanan_wisata,
+                transaksi_pinjaman_berjangka: data.transaksi_pinjaman_berjangka,
+                transaksi_pinjaman_khusus: data.transaksi_pinjaman_khusus,
+                transaksi_simpanan_jasa: data.transaksi_simpanan_jasa,
+                transaksi_niaga: data.transaksi_niaga,
+                transaksi_dana_perlaya: data.transaksi_dana_perlaya,
+                transaksi_dana_katineng: data.transaksi_dana_katineng,
+                Jumlah_setoran: data.Jumlah_setoran,
+                transaksi_pengambilan_simpanan_pokok: data.transaksi_pengambilan_simpanan_pokok,
+                transaksi_pengambilan_simpanan_wajib: data.transaksi_pengambilan_simpanan_wajib,
+                transaksi_pengambilan_simpanan_sukarela: data.transaksi_pengambilan_simpanan_sukarela,
+                transaksi_pengambilan_simpanan_wisata: data.transaksi_pengambilan_simpanan_wisata,
+                transaksi_penambahan_pinjaman_berjangka: data.transaksi_penambahan_pinjaman_berjangka,
+                transaksi_penambahan_pinjaman_khusus: data.transaksi_penambahan_pinjaman_khusus,
+                transaksi_penambahan_pinjaman_niaga: data.transaksi_penambahan_pinjaman_niaga,
+            };
+
+            await correctPastTransaction(log.id, transactionData, user?.name || 'Admin');
+
+            const refreshedData = selectedMonth === 'latest'
+                ? await getKeuanganByNoAnggota(no_anggota)
+                : await getLaporanBulanan(no_anggota, period);
+            if (refreshedData) setData(refreshedData);
+            setRecalculationMessage({ type: 'success', text: 'Saldo anggota berhasil diperbarui dan direkalkulasi.' });
+        } catch (error) {
+            console.error('Update and recalculation failed:', error);
+            setRecalculationMessage({
+                type: 'error',
+                text: error instanceof Error ? error.message : 'Gagal memperbarui dan merekalkulasi saldo anggota.',
+            });
+        } finally {
+            setIsRecalculating(false);
+        }
+    };
 
     const formatCurrency = (amount: number | undefined) => {
         if (typeof amount !== 'number') return 'Rp 0';
@@ -107,13 +168,21 @@ const AdminKeuanganDetail: React.FC = () => {
         <div>
             <div className="bg-surface p-4 rounded-lg mb-6 flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-lg sm:text-xl font-bold text-dark">{getPageTitle()}</h1>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                    <button
+                        type="button"
+                        onClick={handleUpdateAndRecalculate}
+                        disabled={isLoading || isRecalculating}
+                        className="bg-primary text-black px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary-dark disabled:bg-zinc-700"
+                    >
+                        {isRecalculating ? 'Memproses...' : 'Update & Rekalkulasi'}
+                    </button>
                     <select
                         id="month-select"
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
                         className="w-48 bg-zinc-800 rounded-md py-2 px-3 focus:outline-none focus:ring-primary text-dark"
-                        disabled={isLoading || availableMonths.length <= 1}
+                        disabled={isLoading || isRecalculating || availableMonths.length <= 1}
                     >
                         {(availableMonths.length > 0) ? 
                             availableMonths.map(renderMonthOption)
@@ -126,6 +195,12 @@ const AdminKeuanganDetail: React.FC = () => {
                     </Link>
                 </div>
             </div>
+
+            {recalculationMessage && (
+                <div className={`mb-6 p-3 rounded-md text-sm ${recalculationMessage.type === 'success' ? 'bg-secondary-light text-secondary' : 'bg-red-500/10 text-red-400'}`}>
+                    {recalculationMessage.text}
+                </div>
+            )}
 
             {isLoading ? <div className="text-center p-10 text-gray-text">Memuat data periode...</div> : (
             <>
