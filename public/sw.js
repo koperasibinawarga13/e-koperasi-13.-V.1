@@ -1,4 +1,4 @@
-const CACHE_NAME = 'e-koperasi-cache-v49';
+const CACHE_NAME = 'e-koperasi-cache-v50';
 const appUrl = path => new URL(path, self.registration.scope).href;
 
 const STATIC_ASSETS = [

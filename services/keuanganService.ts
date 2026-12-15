@@ -115,8 +115,13 @@ export interface MonthUploadHistory {
 
 export interface FinancialTrendPoint {
     periode: string;
-    jumlah_total_simpanan: number;
-    jumlah_total_pinjaman: number;
+    akhir_simpanan_pokok: number;
+    akhir_simpanan_wajib: number;
+    akhir_simpanan_sukarela: number;
+    akhir_simpanan_wisata: number;
+    akhir_pinjaman_berjangka: number;
+    akhir_pinjaman_khusus: number;
+    akhir_pinjaman_niaga: number;
 }
 
 const transaksiFields: Array<keyof TransaksiBulanan> = [
@@ -679,11 +684,21 @@ export const getFinancialTrend = async (): Promise<FinancialTrendPoint[]> => {
 
             const point = totalsByPeriod.get(period) || {
                 periode: period,
-                jumlah_total_simpanan: 0,
-                jumlah_total_pinjaman: 0,
+                akhir_simpanan_pokok: 0,
+                akhir_simpanan_wajib: 0,
+                akhir_simpanan_sukarela: 0,
+                akhir_simpanan_wisata: 0,
+                akhir_pinjaman_berjangka: 0,
+                akhir_pinjaman_khusus: 0,
+                akhir_pinjaman_niaga: 0,
             };
-            point.jumlah_total_simpanan += Number(history.jumlah_total_simpanan) || 0;
-            point.jumlah_total_pinjaman += Number(history.jumlah_total_pinjaman) || 0;
+            point.akhir_simpanan_pokok += Number(history.akhir_simpanan_pokok) || 0;
+            point.akhir_simpanan_wajib += Number(history.akhir_simpanan_wajib) || 0;
+            point.akhir_simpanan_sukarela += Number(history.akhir_simpanan_sukarela) || 0;
+            point.akhir_simpanan_wisata += Number(history.akhir_simpanan_wisata) || 0;
+            point.akhir_pinjaman_berjangka += Number(history.akhir_pinjaman_berjangka) || 0;
+            point.akhir_pinjaman_khusus += Number(history.akhir_pinjaman_khusus) || 0;
+            point.akhir_pinjaman_niaga += Number(history.akhir_pinjaman_niaga) || 0;
             totalsByPeriod.set(period, point);
         });
 

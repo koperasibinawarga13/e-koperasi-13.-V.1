@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Link } from 'react-router-dom';
 import Header from '../../components/Header';
 import StatCard from '../../components/StatCard';
@@ -67,16 +67,31 @@ const AdminDashboard: React.FC = () => {
 
                 const hasTrendHistory = trendData.length > 0;
                 const hasCurrentBalances = keuanganData.length > 0;
+                const currentBalancePoint = keuanganData.reduce((point, member) => {
+                    point.akhir_simpanan_pokok += Number(member.akhir_simpanan_pokok) || 0;
+                    point.akhir_simpanan_wajib += Number(member.akhir_simpanan_wajib) || 0;
+                    point.akhir_simpanan_sukarela += Number(member.akhir_simpanan_sukarela) || 0;
+                    point.akhir_simpanan_wisata += Number(member.akhir_simpanan_wisata) || 0;
+                    point.akhir_pinjaman_berjangka += Number(member.akhir_pinjaman_berjangka) || 0;
+                    point.akhir_pinjaman_khusus += Number(member.akhir_pinjaman_khusus) || 0;
+                    point.akhir_pinjaman_niaga += Number(member.akhir_pinjaman_niaga) || 0;
+                    return point;
+                }, {
+                    periode: currentPeriod,
+                    akhir_simpanan_pokok: 0,
+                    akhir_simpanan_wajib: 0,
+                    akhir_simpanan_sukarela: 0,
+                    akhir_simpanan_wisata: 0,
+                    akhir_pinjaman_berjangka: 0,
+                    akhir_pinjaman_khusus: 0,
+                    akhir_pinjaman_niaga: 0,
+                });
                 setIsTrendFallback(!hasTrendHistory && hasCurrentBalances);
                 setChartData(
                     hasTrendHistory
                         ? trendData
                         : hasCurrentBalances
-                            ? [{
-                                periode: currentPeriod,
-                                jumlah_total_simpanan: totalSimpanan,
-                                jumlah_total_pinjaman: totalPinjaman,
-                            }]
+                            ? [currentBalancePoint]
                             : []
                 );
 
@@ -137,24 +152,14 @@ const AdminDashboard: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 2xl:grid-cols-3 gap-6">
             <section className="bg-surface p-6 rounded-xl 2xl:col-span-2">
-                <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Tren Simpanan &amp; Pinjaman</h2>
+                <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Tren Saldo per Jenis Simpanan &amp; Pinjaman</h2>
                 {isTrendFallback && (
                     <p className="mb-3 text-xs text-gray-text">Histori bulanan belum tersedia. Grafik menampilkan saldo terkini.</p>
                 )}
                  {chartData.length > 0 ? (
                     <div style={{ width: '100%', height: 280 }}>
                         <ResponsiveContainer>
-                            <AreaChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-                                <defs>
-                                    <linearGradient id="savingsTrendFill" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#12C8C1" stopOpacity={0.34} />
-                                        <stop offset="95%" stopColor="#12C8C1" stopOpacity={0.015} />
-                                    </linearGradient>
-                                    <linearGradient id="loanTrendFill" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#168BFF" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#168BFF" stopOpacity={0.015} />
-                                    </linearGradient>
-                                </defs>
+                            <LineChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                                 <CartesianGrid vertical={false} strokeDasharray="3 6" stroke="#203854" />
                                 <XAxis
                                     dataKey="periode"
@@ -178,27 +183,14 @@ const AdminDashboard: React.FC = () => {
                                     itemStyle={{ color: '#F4F7FB' }}
                                 />
                                 <Legend wrapperStyle={{ color: '#A8B6C8', fontSize: 11, paddingTop: 8 }} />
-                                <Area
-                                    type="monotone"
-                                    dataKey="jumlah_total_simpanan"
-                                    name="Simpanan"
-                                    stroke="#12C8C1"
-                                    strokeWidth={2.5}
-                                    fill="url(#savingsTrendFill)"
-                                    activeDot={{ r: 4, strokeWidth: 0 }}
-                                    dot={{ r: 3, fill: '#12C8C1', strokeWidth: 0 }}
-                                />
-                                <Area
-                                    type="monotone"
-                                    dataKey="jumlah_total_pinjaman"
-                                    name="Pinjaman"
-                                    stroke="#168BFF"
-                                    strokeWidth={2.5}
-                                    fill="url(#loanTrendFill)"
-                                    activeDot={{ r: 4, strokeWidth: 0 }}
-                                    dot={{ r: 3, fill: '#168BFF', strokeWidth: 0 }}
-                                />
-                            </AreaChart>
+                                <Line type="monotone" dataKey="akhir_simpanan_pokok" name="Simpanan Pokok" stroke="#12C8C1" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="akhir_simpanan_wajib" name="Simpanan Wajib" stroke="#49D6A5" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="akhir_simpanan_sukarela" name="Simpanan Sukarela" stroke="#57B7FF" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="akhir_simpanan_wisata" name="Simpanan Wisata" stroke="#F6BD4B" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="akhir_pinjaman_berjangka" name="Pinjaman Berjangka" stroke="#168BFF" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="akhir_pinjaman_khusus" name="Pinjaman Khusus" stroke="#FF8F5A" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="akhir_pinjaman_niaga" name="Pinjaman Niaga" stroke="#F36C8B" strokeWidth={2} dot={chartData.length === 1 ? { r: 3 } : false} activeDot={{ r: 4 }} />
+                            </LineChart>
                         </ResponsiveContainer>
                     </div>
                  ) : (

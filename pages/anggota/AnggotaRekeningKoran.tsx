@@ -214,7 +214,7 @@ const AnggotaRekeningKoran: React.FC = () => {
                          <div className="page-section-heading"><div><h2>Rincian Transaksi - {selectedAccountLabel}</h2><p>Riwayat transaksi dan saldo akhir per periode.</p></div></div>
                          <div className="table-shell">
                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm text-left text-gray-text">
+                            <table className="rekening-koran-table w-full text-sm text-left text-gray-text">
                                 <thead className="text-xs text-gray-text uppercase border-b border-zinc-800">
                                     <tr>
                                         <th scope="col" className="px-4 py-4 font-semibold">Periode</th>
@@ -227,15 +227,15 @@ const AnggotaRekeningKoran: React.FC = () => {
                                 <tbody>
                                     {transactionData.length > 0 ? transactionData.map((item, index) => (
                                         <tr key={`${item?.periode}-${index}`} className="hover:bg-zinc-800/50 transition-colors">
-                                            <td className="px-4 py-4 font-medium text-dark whitespace-nowrap">{formatPeriod(item!.periode!)}</td>
-                                            <td className="px-4 py-4">Transaksi Bulan Ini</td>
-                                            <td className="px-4 py-4 text-right font-mono text-red-400">
+                                            <td data-label="Periode" className="px-4 py-4 font-medium text-dark whitespace-nowrap">{formatPeriod(item!.periode!)}</td>
+                                            <td data-label="Keterangan" className="px-4 py-4">Transaksi Bulan Ini</td>
+                                            <td data-label="Debit" className="px-4 py-4 text-right font-mono text-red-400">
                                                 {item!.debit > 0 ? formatCurrency(item!.debit) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right font-mono text-green-400">
+                                            <td data-label="Kredit" className="px-4 py-4 text-right font-mono text-green-400">
                                                 {item!.kredit > 0 ? formatCurrency(item!.kredit) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right font-mono font-bold text-dark">{formatCurrency(item!.saldo)}</td>
+                                            <td data-label="Saldo Akhir" className="px-4 py-4 text-right font-mono font-bold text-dark">{formatCurrency(item!.saldo)}</td>
                                         </tr>
                                     )) : (
                                         <tr>
