@@ -20,6 +20,7 @@ const AdminDashboard: React.FC = () => {
         saldoKas: 0,
     });
     const [chartData, setChartData] = useState<FinancialTrendPoint[]>([]);
+    const [isTrendFallback, setIsTrendFallback] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [pendingLoans, setPendingLoans] = useState<PengajuanPinjaman[]>([]);
     const [recentLogs, setRecentLogs] = useState<TransaksiLog[]>([]);
@@ -64,7 +65,20 @@ const AdminDashboard: React.FC = () => {
                         .slice(0, 5)
                 );
 
-                setChartData(trendData);
+                const hasTrendHistory = trendData.length > 0;
+                const hasCurrentBalances = keuanganData.length > 0;
+                setIsTrendFallback(!hasTrendHistory && hasCurrentBalances);
+                setChartData(
+                    hasTrendHistory
+                        ? trendData
+                        : hasCurrentBalances
+                            ? [{
+                                periode: currentPeriod,
+                                jumlah_total_simpanan: totalSimpanan,
+                                jumlah_total_pinjaman: totalPinjaman,
+                            }]
+                            : []
+                );
 
             } catch (error) {
                 console.error("Failed to fetch dashboard data:", error);
@@ -124,6 +138,9 @@ const AdminDashboard: React.FC = () => {
             <div className="grid grid-cols-1 2xl:grid-cols-3 gap-6">
             <section className="bg-surface p-6 rounded-xl 2xl:col-span-2">
                 <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Tren Simpanan &amp; Pinjaman</h2>
+                {isTrendFallback && (
+                    <p className="mb-3 text-xs text-gray-text">Histori bulanan belum tersedia. Grafik menampilkan saldo terkini.</p>
+                )}
                  {chartData.length > 0 ? (
                     <div style={{ width: '100%', height: 280 }}>
                         <ResponsiveContainer>
@@ -169,6 +186,7 @@ const AdminDashboard: React.FC = () => {
                                     strokeWidth={2.5}
                                     fill="url(#savingsTrendFill)"
                                     activeDot={{ r: 4, strokeWidth: 0 }}
+                                    dot={{ r: 3, fill: '#12C8C1', strokeWidth: 0 }}
                                 />
                                 <Area
                                     type="monotone"
@@ -178,6 +196,7 @@ const AdminDashboard: React.FC = () => {
                                     strokeWidth={2.5}
                                     fill="url(#loanTrendFill)"
                                     activeDot={{ r: 4, strokeWidth: 0 }}
+                                    dot={{ r: 3, fill: '#168BFF', strokeWidth: 0 }}
                                 />
                             </AreaChart>
                         </ResponsiveContainer>

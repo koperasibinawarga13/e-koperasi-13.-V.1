@@ -648,27 +648,43 @@ export const getFinancialTrend = async (): Promise<FinancialTrendPoint[]> => {
         const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const startDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
         const startPeriod = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}`;
-        const historyQuery = query(
-            collectionGroup(db, 'history'),
-            where('periode', '>=', startPeriod),
-            where('periode', '<=', currentPeriod),
-            orderBy('periode', 'asc')
-        );
-        const snapshot = await getDocs(historyQuery);
+        const historyCollectionGroup = collectionGroup(db, 'history');
+        let snapshot;
+
+        try {
+            const historyQuery = query(
+                historyCollectionGroup,
+                where('periode', '>=', startPeriod),
+                where('periode', '<=', currentPeriod),
+                orderBy('periode', 'asc')
+            );
+            snapshot = await getDocs(historyQuery);
+        } catch (error) {
+            console.warn('Filtered financial trend query failed; falling back to history document IDs.', error);
+            snapshot = await getDocs(historyCollectionGroup);
+        }
+
+        if (snapshot.empty) {
+            snapshot = await getDocs(historyCollectionGroup);
+        }
+
         const totalsByPeriod = new Map<string, FinancialTrendPoint>();
 
         snapshot.forEach(historyDoc => {
             const history = historyDoc.data() as Keuangan;
-            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(history.periode || '')) return;
+            const period = /^\d{4}-(0[1-9]|1[0-2])$/.test(history.periode || '')
+                ? history.periode
+                : historyDoc.id;
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period < startPeriod || period > currentPeriod) return;
 
-            const point = totalsByPeriod.get(history.periode) || {
-                periode: history.periode,
+            const point = totalsByPeriod.get(period) || {
+                periode: period,
                 jumlah_total_simpanan: 0,
                 jumlah_total_pinjaman: 0,
             };
             point.jumlah_total_simpanan += Number(history.jumlah_total_simpanan) || 0;
             point.jumlah_total_pinjaman += Number(history.jumlah_total_pinjaman) || 0;
-            totalsByPeriod.set(history.periode, point);
+            totalsByPeriod.set(period, point);
         });
 
         return Array.from(totalsByPeriod.values()).sort((a, b) => a.periode.localeCompare(b.periode));
