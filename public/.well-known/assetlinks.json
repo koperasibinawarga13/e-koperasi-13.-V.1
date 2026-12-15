@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "id.koperasi.ekoperasi13",
+        "sha256_cert_fingerprints": ["01:CB:0B:1C:8E:71:C4:67:4E:48:BF:BC:9E:2D:86:78:9E:22:8B:84:E6:12:B5:F8:4E:4A:CA:11:3C:02:A1:FF"]
+      }
+    }]
