@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
+import BottomNavBar from '../../components/BottomNavBar';
 import { LayoutUiProvider } from '../../context/LayoutUiContext';
 import { useAuth } from '../../context/AuthContext';
 import { getMaintenanceMode } from '../../services/pengaturanService';
@@ -84,7 +85,7 @@ const AnggotaLayout: React.FC = () => {
 
   return (
     <LayoutUiProvider value={{ toggleSidebar }}>
-    <div className="bg-background min-h-screen text-dark">
+    <div className="member-layout bg-background min-h-screen text-dark">
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         toggleSidebar={() => setSidebarCollapsed(collapsed => !collapsed)}
@@ -104,6 +105,7 @@ const AnggotaLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+      <BottomNavBar />
     </div>
     </LayoutUiProvider>
   );

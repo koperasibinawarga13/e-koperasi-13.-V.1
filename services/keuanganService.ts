@@ -105,11 +105,18 @@ export interface UploadSession {
     admin_nama: string;
     rowCount: number;
     createdAt: string;
+    fileName?: string;
 }
 
 export interface MonthUploadHistory {
     month: string;
     sessions: UploadSession[];
+}
+
+export interface FinancialTrendPoint {
+    periode: string;
+    jumlah_total_simpanan: number;
+    jumlah_total_pinjaman: number;
 }
 
 const transaksiFields: Array<keyof TransaksiBulanan> = [
@@ -180,7 +187,7 @@ export const processSingleTransaksi = async (tx: TransaksiBulanan, periode: stri
 
 const uploadSessionsCollectionRef = collection(db, 'upload_sessions');
 
-export const createUploadSession = async (month: string, rowCount: number, adminName?: string): Promise<string> => {
+export const createUploadSession = async (month: string, rowCount: number, adminName?: string, fileName?: string): Promise<string> => {
     const sessionDocRef = doc(uploadSessionsCollectionRef);
     const sessionData: UploadSession = {
         id: sessionDocRef.id,
@@ -188,6 +195,7 @@ export const createUploadSession = async (month: string, rowCount: number, admin
         admin_nama: adminName || 'Sistem',
         rowCount,
         createdAt: new Date().toISOString(),
+        ...(fileName ? { fileName } : {}),
     };
     await setDoc(sessionDocRef, sessionData);
     const historyMetaDoc = doc(metadataCollectionRef, UPLOAD_HISTORY_DOC_ID);
@@ -493,11 +501,11 @@ export const deleteUploadSession = async (month: string, sessionId: string): Pro
     await rebuildFinancialData();
 };
 
-export const batchProcessTransaksiBulanan = async (transaksiList: TransaksiBulanan[], uploadMonth: string, adminName?: string): Promise<UploadResult> => {
+export const batchProcessTransaksiBulanan = async (transaksiList: TransaksiBulanan[], uploadMonth: string, adminName?: string, fileName?: string): Promise<UploadResult> => {
     const result: UploadResult = { successCount: 0, errorCount: 0, errors: [] };
 
     try {
-        const sessionId = await createUploadSession(uploadMonth, transaksiList.length, adminName);
+        const sessionId = await createUploadSession(uploadMonth, transaksiList.length, adminName, fileName);
         await batchCreateUploadLogs(transaksiList, uploadMonth, adminName, sessionId);
         await rebuildFinancialData();
         result.successCount = transaksiList.length;
@@ -630,6 +638,42 @@ export const getHistoryByAnggota = async (no_anggota: string): Promise<Keuangan[
         return snapshot.docs.map(doc => ({ ...(doc.data() as Keuangan), id: doc.id }));
     } catch (error) {
         console.error("Error fetching member history:", error);
+        return [];
+    }
+};
+
+export const getFinancialTrend = async (): Promise<FinancialTrendPoint[]> => {
+    try {
+        const now = new Date();
+        const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const startDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+        const startPeriod = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}`;
+        const historyQuery = query(
+            collectionGroup(db, 'history'),
+            where('periode', '>=', startPeriod),
+            where('periode', '<=', currentPeriod),
+            orderBy('periode', 'asc')
+        );
+        const snapshot = await getDocs(historyQuery);
+        const totalsByPeriod = new Map<string, FinancialTrendPoint>();
+
+        snapshot.forEach(historyDoc => {
+            const history = historyDoc.data() as Keuangan;
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(history.periode || '')) return;
+
+            const point = totalsByPeriod.get(history.periode) || {
+                periode: history.periode,
+                jumlah_total_simpanan: 0,
+                jumlah_total_pinjaman: 0,
+            };
+            point.jumlah_total_simpanan += Number(history.jumlah_total_simpanan) || 0;
+            point.jumlah_total_pinjaman += Number(history.jumlah_total_pinjaman) || 0;
+            totalsByPeriod.set(history.periode, point);
+        });
+
+        return Array.from(totalsByPeriod.values()).sort((a, b) => a.periode.localeCompare(b.periode));
+    } catch (error) {
+        console.error('Error fetching financial trend:', error);
         return [];
     }
 };

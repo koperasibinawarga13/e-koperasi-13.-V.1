@@ -9,6 +9,7 @@ import { getAnggotaById } from '../../services/anggotaService';
 import { getKeuanganByNoAnggota, getHistoryByAnggota } from '../../services/keuanganService';
 import { getLogsByAnggota } from '../../services/transaksiLogService';
 import { Keuangan, TransaksiLog } from '../../types';
+import { ArrowLeftRight, HandCoins, Newspaper, WalletCards } from 'lucide-react';
 
 
 const AnggotaDashboard: React.FC = () => {
@@ -107,7 +108,7 @@ const AnggotaDashboard: React.FC = () => {
     }
 
   return (
-    <div>
+    <div className="member-dashboard">
       <Header title="Dashboard" />
       <section className="dashboard-welcome">
         <div>
@@ -115,6 +116,24 @@ const AnggotaDashboard: React.FC = () => {
           <p>Pantau saldo, riwayat simpanan, dan pinjaman Anda di sini.</p>
         </div>
       </section>
+      <nav className="member-quick-actions" aria-label="Akses cepat">
+        <Link to="/anggota/keuangan" className="member-quick-action">
+          <WalletCards aria-hidden="true" />
+          <span>Simpanan</span>
+        </Link>
+        <Link to="/anggota/pinjaman" className="member-quick-action">
+          <HandCoins aria-hidden="true" />
+          <span>Pinjaman</span>
+        </Link>
+        <Link to="/anggota/rekening-koran" className="member-quick-action">
+          <ArrowLeftRight aria-hidden="true" />
+          <span>Transaksi</span>
+        </Link>
+        <Link to="/berita" className="member-quick-action">
+          <Newspaper aria-hidden="true" />
+          <span>Informasi</span>
+        </Link>
+      </nav>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
         <StatCard title="Saldo Akhir" value={formatCurrency(saldoAkhir)} icon={<CreditCardIcon className="w-5 h-5" />} iconBgColor="bg-primary" />
         <StatCard title="Total Simpanan" value={formatCurrency(totalSimpanan)} icon={<CreditCardIcon className="w-5 h-5" />} iconBgColor="bg-secondary" />
@@ -129,16 +148,16 @@ const AnggotaDashboard: React.FC = () => {
                 data={chartData}
                 margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} />
-                <YAxis tickFormatter={(tick) => `${(tick / 1000000).toLocaleString('id-ID')} Jt`} tick={{ fill: '#64748B', fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#203854" />
+                <XAxis dataKey="date" tick={{ fill: '#A8B6C8', fontSize: 12 }} />
+                <YAxis tickFormatter={(tick) => `${(tick / 1000000).toLocaleString('id-ID')} Jt`} tick={{ fill: '#A8B6C8', fontSize: 12 }} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#fff', border: '1px solid #E2E8F0', borderRadius: '10px', color: '#172B4D' }}
+                  contentStyle={{ backgroundColor: '#10233D', border: '1px solid #203854', borderRadius: '8px', color: '#F4F7FB' }}
                   formatter={(value: number, name: string) => [formatCurrency(value), name]}
                 />
-                <Legend wrapperStyle={{ color: '#64748B', paddingTop: '20px', fontSize: 12 }}/>
-                <Line type="monotone" dataKey="Simpanan" stroke="#0D9488" strokeWidth={2} activeDot={{ r: 6 }} />
-                <Line type="monotone" dataKey="Pinjaman" stroke="#1769D2" strokeWidth={2} />
+                <Legend wrapperStyle={{ color: '#A8B6C8', paddingTop: '20px', fontSize: 12 }}/>
+                <Line type="monotone" dataKey="Simpanan" stroke="#12C8C1" strokeWidth={2} activeDot={{ r: 6 }} />
+                <Line type="monotone" dataKey="Pinjaman" stroke="#168BFF" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
             </div>

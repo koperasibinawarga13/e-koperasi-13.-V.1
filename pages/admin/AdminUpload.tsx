@@ -369,7 +369,7 @@ const AdminUpload: React.FC = () => {
                 throw new Error(`File unggahan mengandung data duplikat untuk anggota: ${duplicateEntries.join(', ')}. Hapus baris duplikat dan coba lagi.`);
             }
 
-            const result = await batchProcessTransaksiBulanan(transaksiList, uploadMonth, user?.name);
+            const result = await batchProcessTransaksiBulanan(transaksiList, uploadMonth, user?.name, file.name);
             if (result.successCount > 0) {
                 setUploadHistory(await getUploadHistory());
             }
@@ -618,11 +618,13 @@ const AdminUpload: React.FC = () => {
 
                                     {isExpanded && (
                                         <div className="border-t border-zinc-700 px-4 py-3 space-y-3 bg-zinc-900">
-                                            {monthHistory.sessions.map((session, index) => (
+                                            {monthHistory.sessions.map(session => (
                                                 <div key={session.id} className="rounded-lg bg-zinc-800 p-3 flex flex-col gap-2">
                                                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                                                         <div>
-                                                            <p className="text-sm font-semibold text-dark">Upload {index + 1}</p>
+                                                            <p className="upload-session-filename" title={session.fileName || 'Nama file tidak tersedia untuk upload lama'}>
+                                                                {session.fileName || 'Nama file tidak tersedia untuk upload lama'}
+                                                            </p>
                                                             <p className="text-xs text-gray-text">{new Date(session.createdAt).toLocaleString('id-ID')}</p>
                                                         </div>
                                                         <div className="text-sm text-gray-text">

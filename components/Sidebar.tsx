@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Clock3,
   FileSpreadsheet,
+  FileClock,
   LayoutDashboard,
   LogOut,
   PanelLeftClose,
@@ -17,6 +18,7 @@ import {
   UserRound,
   UsersRound,
   WalletCards,
+  Newspaper,
   X,
   Upload,
 } from 'lucide-react';
@@ -31,30 +33,73 @@ interface NavItem {
   children?: NavItem[];
 }
 
-const baseAdminNavItems: NavItem[] = [
-  { to: '/admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={19} /> },
-  { to: '/admin/profil', label: 'Profil Admin', icon: <ShieldUser size={19} /> },
-  { to: '/admin/anggota', label: 'Data Anggota', icon: <UsersRound size={19} /> },
-  { to: '/admin/upload', label: 'Upload Data', icon: <Upload size={19} /> },
-  { 
-    label: 'Transaksi', 
-    icon: <Banknote size={19} />,
-    children: [
-      { to: '/admin/transaksi', label: 'Input Transaksi', icon: <Banknote size={17} /> },
-      { to: '/admin/riwayat-transaksi', label: 'Riwayat Transaksi', icon: <Clock3 size={17} /> },
-      { to: '/admin/rekap-transaksi', label: 'Rekap Transaksi Manual', icon: <FileSpreadsheet size={17} /> },
-    ]
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const transactionMenu: NavItem = {
+  label: 'Transaksi',
+  icon: <Banknote size={19} />,
+  children: [
+    { to: '/admin/transaksi', label: 'Input Transaksi', icon: <Banknote size={17} /> },
+    { to: '/admin/riwayat-transaksi', label: 'Riwayat Transaksi', icon: <Clock3 size={17} /> },
+    { to: '/admin/rekap-transaksi', label: 'Rekap Transaksi Manual', icon: <FileSpreadsheet size={17} /> },
+  ],
+};
+
+const standardAdminGroups: NavGroup[] = [
+  { label: 'Ruang kerja', items: [{ to: '/admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={19} /> }] },
+  {
+    label: 'Pengelolaan',
+    items: [
+      { to: '/admin/anggota', label: 'Data Anggota', icon: <UsersRound size={19} /> },
+      { to: '/admin/upload', label: 'Upload Data', icon: <Upload size={19} /> },
+    ],
   },
-  { to: '/admin/laporan', label: 'Laporan', icon: <ChartNoAxesCombined size={19} /> },
-  { to: '/admin/pinjaman', label: 'Pengajuan Pinjaman', icon: <WalletCards size={19} /> },
-  { to: '/admin/pengumuman', label: 'Pengumuman', icon: <Bell size={19} /> },
+  {
+    label: 'Keuangan',
+    items: [
+      transactionMenu,
+      { to: '/admin/laporan', label: 'Laporan', icon: <ChartNoAxesCombined size={19} /> },
+      { to: '/admin/pinjaman', label: 'Pengajuan Pinjaman', icon: <WalletCards size={19} /> },
+    ],
+  },
+  { label: 'Informasi', items: [{ to: '/admin/pengumuman', label: 'Pengumuman', icon: <Bell size={19} /> }] },
+  { label: 'Akun', items: [{ to: '/admin/profil', label: 'Profil Admin', icon: <ShieldUser size={19} /> }] },
 ];
 
-const anggotaNavItems: NavItem[] = [
-  { to: '/anggota/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={19} /> },
-  { to: '/anggota/keuangan', label: 'Keuangan', icon: <WalletCards size={19} /> },
-  { to: '/anggota/pinjaman', label: 'Pengajuan Pinjaman', icon: <Calculator size={19} /> },
-  { to: '/anggota/profil', label: 'Profil', icon: <UserRound size={19} /> },
+const privilegedAdminGroups: NavGroup[] = [
+  ...standardAdminGroups,
+  {
+    label: 'Konfigurasi',
+    items: [
+      {
+        label: 'Pengaturan',
+        icon: <Settings size={19} />,
+        children: [
+          { to: '/admin/pengaturan-admin', label: 'Akun Admin', icon: <UsersRound size={17} /> },
+          { to: '/admin/pengaturan-kewajiban', label: 'Kewajiban Anggota', icon: <WalletCards size={17} /> },
+          { to: '/admin/pengaturan-pinjaman', label: 'Suku Bunga Pinjaman', icon: <Calculator size={17} /> },
+          { to: '/admin/pengaturan-jasa', label: 'Jasa Persentase', icon: <ChartNoAxesCombined size={17} /> },
+        ],
+      },
+    ],
+  },
+];
+
+const anggotaGroups: NavGroup[] = [
+  { label: 'Ringkasan', items: [{ to: '/anggota/dashboard', label: 'Beranda', icon: <LayoutDashboard size={19} /> }] },
+  {
+    label: 'Layanan',
+    items: [
+      { to: '/anggota/keuangan', label: 'Simpanan & Keuangan', icon: <WalletCards size={19} /> },
+      { to: '/anggota/pinjaman', label: 'Pinjaman', icon: <Calculator size={19} /> },
+      { to: '/anggota/rekening-koran', label: 'Rekening Koran', icon: <FileClock size={19} /> },
+      { to: '/berita', label: 'Informasi', icon: <Newspaper size={19} /> },
+    ],
+  },
+  { label: 'Akun', items: [{ to: '/anggota/profil', label: 'Profil', icon: <UserRound size={19} /> }] },
 ];
 
 interface SidebarProps {
@@ -69,47 +114,26 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar, isMobileO
   const navigate = useNavigate();
   const location = useLocation();
   const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
+  const navGroups = user?.role === UserRole.ADMIN
+    ? user.email === 'admin@koperasi13.com' ? privilegedAdminGroups : standardAdminGroups
+    : anggotaGroups;
 
   useEffect(() => {
-    // Automatically open submenu if the current path is one of its children
-    const activeParent = baseAdminNavItems.find(item => 
+    const activeParent = navGroups.flatMap(group => group.items).find(item =>
       item.children?.some(child => location.pathname.startsWith(child.to || ''))
     );
-    if (activeParent) {
-      setOpenSubMenu(activeParent.label);
-    }
-  }, [location.pathname]);
+    setOpenSubMenu(activeParent?.label || null);
+  }, [location.pathname, navGroups]);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const getNavItems = () => {
-    if (user?.role === UserRole.ADMIN) {
-        let adminNavs = [...baseAdminNavItems];
-        if (user.email === 'admin@koperasi13.com') {
-            adminNavs.push({
-              label: 'Pengaturan', 
-              icon: <Settings size={19} />,
-              children: [
-                { to: '/admin/pengaturan-admin', label: 'Akun Admin', icon: <UsersRound size={17} /> },
-                { to: '/admin/pengaturan-kewajiban', label: 'Kewajiban Anggota', icon: <WalletCards size={17} /> },
-                { to: '/admin/pengaturan-pinjaman', label: 'Suku Bunga Pinjaman', icon: <Calculator size={17} /> },
-                { to: '/admin/pengaturan-jasa', label: 'Jasa Persentase', icon: <ChartNoAxesCombined size={17} /> }
-              ]
-            });
-        }
-        return adminNavs;
-    }
-    return anggotaNavItems;
-  };
-
-  const navItems = getNavItems();
-  
   const handleSubMenuToggle = (label: string) => {
-    setOpenSubMenu(openSubMenu === label ? null : label);
-  }
+    if (isCollapsed && !isMobileOpen) toggleSidebar();
+    setOpenSubMenu(current => current === label ? null : label);
+  };
 
   const isChildActive = (children?: NavItem[]) => {
     return children?.some(child => location.pathname.startsWith(child.to || '')) || false;
@@ -129,6 +153,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar, isMobileO
       >
         <div className="sidebar-brand flex items-center justify-between px-2">
           <Logo className="sidebar-logo" />
+          {!isCollapsed && <span className="sidebar-brand-caption">SMPN 13 Tasikmalaya</span>}
           <button
             type="button"
             onClick={onMobileClose}
@@ -146,72 +171,67 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar, isMobileO
           {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
         </button>
 
-        <nav className="flex-grow">
-          <ul>
-            {navItems.map((item) => (
-              <li key={item.label} className="mb-2 group relative">
-                {item.children ? (
-                  <>
-                    <button 
-                      onClick={() => handleSubMenuToggle(item.label)}
-                      className={`flex items-center justify-between w-full text-gray-text hover:bg-primary-light hover:text-primary rounded-lg transition-colors duration-200 ${
-                        isCollapsed ? 'p-3 justify-center' : 'px-4 py-3'
-                      } ${isChildActive(item.children) ? 'bg-primary-light text-primary font-semibold' : ''}`}
-                    >
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0">{item.icon}</div>
-                        <span className={`sidebar-label ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>{item.label}</span>
-                      </div>
-                      {!isCollapsed && <ChevronDown size={16} className={`transition-transform duration-200 ${openSubMenu === item.label ? 'rotate-180' : ''}`} />}
-                    </button>
-                    {(!isCollapsed || isMobileOpen) && openSubMenu === item.label && (
-                      <ul className="pl-8 pt-2 space-y-2">
-                        {item.children.map(child => (
-                           <li key={child.to}>
-                            <NavLink to={child.to!} onClick={onMobileClose} className={({isActive}) => `flex items-center gap-3 text-sm text-gray-400 hover:text-dark ${isActive ? 'font-bold text-primary' : ''}`}>
-                              {child.icon}
-                              <span>{child.label}</span>
-                            </NavLink>
-                          </li>
-                        ))}
-                      </ul>
+        <nav className="sidebar-navigation" aria-label="Menu utama">
+          {navGroups.map(group => (
+            <section className="sidebar-nav-group" key={group.label}>
+              {!isCollapsed && <h2 className="sidebar-group-title">{group.label}</h2>}
+              <ul>
+                {group.items.map(item => (
+                  <li key={item.label} className="sidebar-menu-item">
+                    {item.children ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleSubMenuToggle(item.label)}
+                          className={`sidebar-link sidebar-link--parent ${isChildActive(item.children) ? 'is-active' : ''}`}
+                          aria-expanded={openSubMenu === item.label}
+                          aria-label={isCollapsed ? item.label : undefined}
+                          title={isCollapsed ? item.label : undefined}
+                        >
+                          <span className="sidebar-link-icon">{item.icon}</span>
+                          <span className="sidebar-label">{item.label}</span>
+                          {!isCollapsed && <ChevronDown size={15} className={`sidebar-chevron ${openSubMenu === item.label ? 'is-open' : ''}`} />}
+                        </button>
+                        {(!isCollapsed || isMobileOpen) && openSubMenu === item.label && (
+                          <ul className="sidebar-submenu">
+                            {item.children.map(child => (
+                              <li key={child.to}>
+                                <NavLink to={child.to!} onClick={onMobileClose} className={({ isActive }) => `sidebar-submenu-link ${isActive ? 'is-active' : ''}`}>
+                                  {child.icon}
+                                  <span>{child.label}</span>
+                                </NavLink>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    ) : (
+                      <NavLink
+                        to={item.to!}
+                        onClick={onMobileClose}
+                        title={isCollapsed ? item.label : undefined}
+                        className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`}
+                      >
+                        <span className="sidebar-link-icon">{item.icon}</span>
+                        <span className="sidebar-label">{item.label}</span>
+                      </NavLink>
                     )}
-                  </>
-                ) : (
-                  <NavLink to={item.to!} className={({isActive}) =>
-                    `flex items-center w-full text-gray-text hover:bg-primary-light hover:text-primary rounded-lg transition-colors duration-200 relative ${
-                      isCollapsed ? 'p-3 justify-center' : 'px-4 py-3'
-                    } ${
-                      isActive ? 'bg-primary font-semibold text-black' : ''
-                    }`
-                  } onClick={onMobileClose}>
-                      <div className="flex-shrink-0">{item.icon}</div>
-                      <span className={`sidebar-label ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>{item.label}</span>
-                  </NavLink>
-                )}
-                {isCollapsed && (
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-2 py-1 bg-zinc-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap z-20">
-                    {item.label}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </nav>
 
-        <div className="group relative border-t border-zinc-800 pt-2">
+        <div className="sidebar-footer">
           <button
             onClick={handleLogout}
-            className={`flex items-center w-full text-gray-text hover:bg-primary-light hover:text-primary rounded-lg transition-colors duration-200 ${isCollapsed ? 'p-3 justify-center' : 'px-4 py-3'}`}
+            className="sidebar-link sidebar-logout"
+            title={isCollapsed ? 'Keluar' : undefined}
           >
-            <div className="flex-shrink-0"><LogOut size={19} /></div>
-            <span className={`sidebar-label ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>Keluar</span>
+            <span className="sidebar-link-icon"><LogOut size={19} /></span>
+            <span className="sidebar-label">Keluar</span>
           </button>
-          {isCollapsed && (
-            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-2 py-1 bg-zinc-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap z-20">
-              Logout
-            </div>
-          )}
         </div>
       </div>
     </>

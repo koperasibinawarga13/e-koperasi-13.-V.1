@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+import React, { useEffect, useState } from 'react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Link } from 'react-router-dom';
 import Header from '../../components/Header';
 import StatCard from '../../components/StatCard';
 import { UsersIcon, ChartBarIcon, CreditCardIcon, BuildingOfficeIcon, CheckIcon, XMarkIcon } from '../../components/icons/Icons';
 import { getAnggota } from '../../services/anggotaService';
-import { getKeuangan } from '../../services/keuanganService';
+import { getFinancialTrend, getKeuangan, FinancialTrendPoint } from '../../services/keuanganService';
 import { getPengajuanPinjamanByStatus, updatePengajuanStatus } from '../../services/pinjamanService';
 import { getLogsByPeriod } from '../../services/transaksiLogService';
 import { Keuangan, PengajuanPinjaman, TransaksiLog } from '../../types';
@@ -19,14 +19,13 @@ const AdminDashboard: React.FC = () => {
         totalPinjaman: 0,
         saldoKas: 0,
     });
-    const [chartData, setChartData] = useState<any[]>([]);
+    const [chartData, setChartData] = useState<FinancialTrendPoint[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [pendingLoans, setPendingLoans] = useState<PengajuanPinjaman[]>([]);
     const [recentLogs, setRecentLogs] = useState<TransaksiLog[]>([]);
     const [topMembers, setTopMembers] = useState<Keuangan[]>([]);
     const [isUpdatingLoan, setIsUpdatingLoan] = useState<string | null>(null);
 
-    const CHART_COLORS = ['#1769D2', '#0D9488', '#4F8CD7', '#F59E0B', '#0B7D73', '#64748B'];
     const { user } = useAuth();
 
     useEffect(() => {
@@ -35,11 +34,12 @@ const AdminDashboard: React.FC = () => {
             try {
                 const now = new Date();
                 const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-                const [anggotaData, keuanganData, pendingLoansData, logsData] = await Promise.all([
+                const [anggotaData, keuanganData, pendingLoansData, logsData, trendData] = await Promise.all([
                     getAnggota(),
                     getKeuangan(),
                     getPengajuanPinjamanByStatus('Menunggu Persetujuan'),
                     getLogsByPeriod(currentPeriod),
+                    getFinancialTrend(),
                 ]);
 
                 const totalSimpanan = keuanganData.reduce((acc, curr) => acc + (curr.jumlah_total_simpanan || 0), 0);
@@ -64,34 +64,7 @@ const AdminDashboard: React.FC = () => {
                         .slice(0, 5)
                 );
 
-                // Prepare data for the chart: Aggregate final balances
-                const finalBalanceTotals = keuanganData.reduce((acc, curr) => {
-                    acc.wajib += curr.akhir_simpanan_wajib || 0;
-                    acc.sukarela += curr.akhir_simpanan_sukarela || 0;
-                    acc.wisata += curr.akhir_simpanan_wisata || 0;
-                    acc.pinjamanBerjangka += curr.akhir_pinjaman_berjangka || 0;
-                    acc.pinjamanKhusus += curr.akhir_pinjaman_khusus || 0;
-                    acc.pinjamanNiaga += curr.akhir_pinjaman_niaga || 0;
-                    return acc;
-                }, {
-                    wajib: 0,
-                    sukarela: 0,
-                    wisata: 0,
-                    pinjamanBerjangka: 0,
-                    pinjamanKhusus: 0,
-                    pinjamanNiaga: 0,
-                });
-
-                const aggregatedChartData = [
-                    { name: 'Simpanan Wajib', total: finalBalanceTotals.wajib },
-                    { name: 'Simpanan Sukarela', total: finalBalanceTotals.sukarela },
-                    { name: 'Simpanan Wisata', total: finalBalanceTotals.wisata },
-                    { name: 'Pinjaman Berjangka', total: finalBalanceTotals.pinjamanBerjangka },
-                    { name: 'Pinjaman Khusus', total: finalBalanceTotals.pinjamanKhusus },
-                    { name: 'Pinjaman Niaga', total: finalBalanceTotals.pinjamanNiaga },
-                ];
-                
-                setChartData(aggregatedChartData);
+                setChartData(trendData);
 
             } catch (error) {
                 console.error("Failed to fetch dashboard data:", error);
@@ -150,26 +123,67 @@ const AdminDashboard: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 2xl:grid-cols-3 gap-6">
             <section className="bg-surface p-6 rounded-xl 2xl:col-span-2">
-                <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Komposisi Saldo Akhir</h2>
+                <h2 className="text-lg md:text-xl font-bold text-dark mb-4">Tren Simpanan &amp; Pinjaman</h2>
                  {chartData.length > 0 ? (
-                    <div style={{ width: '100%', height: 300 }}>
+                    <div style={{ width: '100%', height: 280 }}>
                         <ResponsiveContainer>
-                            <BarChart data={chartData} margin={{ top: 16, right: 18, left: 4, bottom: 12 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0"/>
-                                <XAxis dataKey="name" angle={-15} textAnchor="end" height={58} tick={{ fill: '#64748B', fontSize: 11 }} />
-                                <YAxis tickFormatter={(tick) => `${(tick / 1000000).toLocaleString('id-ID')} Jt`} tick={{ fill: '#64748B', fontSize: 12 }}/>
-                                <Tooltip contentStyle={{ backgroundColor: '#fff', border: '1px solid #E2E8F0', borderRadius: '10px', color: '#172B4D' }} cursor={{fill: 'rgba(23, 105, 210, 0.08)'}}/>
-                                <Legend wrapperStyle={{ color: '#64748B', fontSize: 12 }}/>
-                                <Bar dataKey="total" name="Total Saldo Akhir">
-                                    {chartData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
+                            <AreaChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="savingsTrendFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="#12C8C1" stopOpacity={0.34} />
+                                        <stop offset="95%" stopColor="#12C8C1" stopOpacity={0.015} />
+                                    </linearGradient>
+                                    <linearGradient id="loanTrendFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="#168BFF" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#168BFF" stopOpacity={0.015} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid vertical={false} strokeDasharray="3 6" stroke="#203854" />
+                                <XAxis
+                                    dataKey="periode"
+                                    tickFormatter={(period: string) => new Date(`${period}-02`).toLocaleDateString('id-ID', { month: 'short', year: '2-digit' })}
+                                    tick={{ fill: '#A8B6C8', fontSize: 11 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    minTickGap={18}
+                                />
+                                <YAxis
+                                    tickFormatter={(value: number) => `${(value / 1000000).toLocaleString('id-ID')} jt`}
+                                    tick={{ fill: '#A8B6C8', fontSize: 11 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    width={48}
+                                />
+                                <Tooltip
+                                    labelFormatter={(period: string) => new Date(`${period}-02`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+                                    formatter={(value: number, name: string) => [formatCurrency(value), name]}
+                                    contentStyle={{ backgroundColor: '#10233D', border: '1px solid #203854', borderRadius: '8px', color: '#F4F7FB' }}
+                                    itemStyle={{ color: '#F4F7FB' }}
+                                />
+                                <Legend wrapperStyle={{ color: '#A8B6C8', fontSize: 11, paddingTop: 8 }} />
+                                <Area
+                                    type="monotone"
+                                    dataKey="jumlah_total_simpanan"
+                                    name="Simpanan"
+                                    stroke="#12C8C1"
+                                    strokeWidth={2.5}
+                                    fill="url(#savingsTrendFill)"
+                                    activeDot={{ r: 4, strokeWidth: 0 }}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="jumlah_total_pinjaman"
+                                    name="Pinjaman"
+                                    stroke="#168BFF"
+                                    strokeWidth={2.5}
+                                    fill="url(#loanTrendFill)"
+                                    activeDot={{ r: 4, strokeWidth: 0 }}
+                                />
+                            </AreaChart>
                         </ResponsiveContainer>
                     </div>
                  ) : (
-                    <p className="text-center text-gray-text py-10">Data tidak tersedia untuk menampilkan grafik.</p>
+                    <p className="text-center text-gray-text py-10">Data histori belum tersedia untuk menampilkan tren.</p>
                  )}
             </section>
             <section className="bg-surface p-6 rounded-xl">
