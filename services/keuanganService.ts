@@ -308,6 +308,92 @@ const buildHistoryFromLogs = (prevData: Keuangan, logs: TransaksiLog[]): Keuanga
     } as Keuangan;
 };
 
+const getSeedDocRef = (no_anggota: string) => doc(db, 'keuangan', no_anggota, 'seed', 'initial');
+
+export const getSaldoAwalSeed = async (no_anggota: string): Promise<Keuangan | null> => {
+    try {
+        const snap = await getDoc(getSeedDocRef(no_anggota));
+        if (snap.exists()) return snap.data() as Keuangan;
+        return null;
+    } catch (error) {
+        console.error('Error fetching saldo awal seed:', error);
+        return null;
+    }
+};
+
+export const setSaldoAwalSeed = async (no_anggota: string, data: Keuangan): Promise<void> => {
+    try {
+        await setDoc(getSeedDocRef(no_anggota), data, { merge: true });
+    } catch (error) {
+        console.error('Error saving saldo awal seed:', error);
+    }
+};
+
+const ensureSeedForMonth = async (no_anggota: string, firstMonth: string): Promise<Keuangan | null> => {
+    const existingSeed = await getSaldoAwalSeed(no_anggota);
+    if (existingSeed) return existingSeed;
+
+    // Try to derive seed from the earliest existing history document.
+    try {
+        const historySnap = await getDocs(collection(db, 'keuangan', no_anggota, 'history'));
+        if (!historySnap.empty) {
+            const sorted = historySnap.docs
+                .map(d => ({ data: d.data() as Keuangan, id: d.id }))
+                .filter(x => /^\d{4}-\d{2}$/.test(x.data.periode || x.id))
+                .sort((a, b) => (a.data.periode || a.id).localeCompare(b.data.periode || b.id));
+            const firstHistory = sorted.length > 0
+                ? sorted[0].data
+                : (historySnap.docs.length > 0 ? historySnap.docs.sort((a, b) => a.id.localeCompare(b.id))[0].data() as Keuangan : null);
+            if (firstHistory) {
+                const seed: Keuangan = {
+                    ...firstHistory,
+                    periode: '',
+                    akhir_simpanan_pokok: firstHistory.awal_simpanan_pokok ?? 0,
+                    akhir_simpanan_wajib: firstHistory.awal_simpanan_wajib ?? 0,
+                    akhir_simpanan_sukarela: firstHistory.sukarela ?? 0,
+                    akhir_simpanan_wisata: firstHistory.awal_simpanan_wisata ?? 0,
+                    akhir_pinjaman_berjangka: firstHistory.awal_pinjaman_berjangka ?? 0,
+                    akhir_pinjaman_khusus: firstHistory.awal_pinjaman_khusus ?? 0,
+                    akhir_pinjaman_niaga: firstHistory.awal_pinjaman_niaga ?? 0,
+                } as Keuangan;
+                await setSaldoAwalSeed(no_anggota, seed);
+                return seed;
+            }
+        }
+    } catch (error) {
+        console.error('Error deriving seed from history:', error);
+    }
+
+    // Fallback to member doc if it looks like an initial snapshot.
+    try {
+        const memberSnap = await getDoc(doc(db, 'keuangan', no_anggota));
+        if (memberSnap.exists()) {
+            const memberData = memberSnap.data() as Keuangan;
+            if (!memberData.periode || memberData.periode < firstMonth) {
+                await setSaldoAwalSeed(no_anggota, memberData);
+                return memberData;
+            }
+        }
+    } catch (error) {
+        console.error('Error ensuring seed:', error);
+    }
+    return null;
+};
+
+const buildOpeningFromSeed = (seed: Keuangan, no_anggota: string): Keuangan => {
+    const state = createEmptyKeuangan(no_anggota, seed.nama_angota || '');
+    state.akhir_simpanan_pokok = seed.akhir_simpanan_pokok ?? 0;
+    state.akhir_simpanan_wajib = seed.akhir_simpanan_wajib ?? 0;
+    state.akhir_simpanan_sukarela = seed.akhir_simpanan_sukarela ?? 0;
+    state.akhir_simpanan_wisata = seed.akhir_simpanan_wisata ?? 0;
+    state.akhir_pinjaman_berjangka = seed.akhir_pinjaman_berjangka ?? 0;
+    state.akhir_pinjaman_khusus = seed.akhir_pinjaman_khusus ?? 0;
+    state.akhir_pinjaman_niaga = seed.akhir_pinjaman_niaga ?? 0;
+    state.jumlah_total_simpanan = state.akhir_simpanan_pokok + state.akhir_simpanan_wajib + state.akhir_simpanan_sukarela + state.akhir_simpanan_wisata;
+    state.jumlah_total_pinjaman = state.akhir_pinjaman_berjangka + state.akhir_pinjaman_khusus + state.akhir_pinjaman_niaga;
+    return state;
+};
+
 export const rebuildFinancialData = async (): Promise<void> => {
     const months = await getUploadedMonths();
     const sortedMonths = [...months].sort((a, b) => a.localeCompare(b));
@@ -319,8 +405,9 @@ export const rebuildFinancialData = async (): Promise<void> => {
         const logsByMember = new Map<string, TransaksiLog[]>();
 
         uploadLogs.forEach((log) => {
-            if (!logsByMember.has(log.no_anggota)) logsByMember.set(log.no_anggota, []);
-            logsByMember.get(log.no_anggota)!.push(log);
+            const key = String(log.no_anggota || '').trim().toUpperCase();
+            if (!logsByMember.has(key)) logsByMember.set(key, []);
+            logsByMember.get(key)!.push({ ...log, no_anggota: key } as TransaksiLog);
         });
 
         const batch = writeBatch(db);
@@ -335,9 +422,12 @@ export const rebuildFinancialData = async (): Promise<void> => {
                 if (prevHistorySnap.exists()) {
                     prevState = prevHistorySnap.data() as Keuangan;
                 } else {
-                    const currentKeuanganDocRef = doc(db, 'keuangan', no_anggota);
-                    const currentKeuanganSnap = await getDoc(currentKeuanganDocRef);
-                    prevState = currentKeuanganSnap.exists() ? (currentKeuanganSnap.data() as Keuangan) : createEmptyKeuangan(no_anggota);
+                    const seed = await ensureSeedForMonth(no_anggota, month);
+                    if (seed) {
+                        prevState = buildOpeningFromSeed(seed, no_anggota);
+                    } else {
+                        prevState = createEmptyKeuangan(no_anggota);
+                    }
                 }
             }
 
@@ -391,9 +481,12 @@ export const rebuildFinancialDataFromMonth = async (startMonth: string): Promise
                 if (prevHistorySnap.exists()) {
                     prevState = prevHistorySnap.data() as Keuangan;
                 } else {
-                    const currentKeuanganDocRef = doc(db, 'keuangan', no_anggota);
-                    const currentKeuanganSnap = await getDoc(currentKeuanganDocRef);
-                    prevState = currentKeuanganSnap.exists() ? (currentKeuanganSnap.data() as Keuangan) : createEmptyKeuangan(no_anggota);
+                    const seed = await ensureSeedForMonth(no_anggota, month);
+                    if (seed) {
+                        prevState = buildOpeningFromSeed(seed, no_anggota);
+                    } else {
+                        prevState = createEmptyKeuangan(no_anggota);
+                    }
                 }
             }
 
@@ -421,7 +514,7 @@ export const recalculateMemberFinancialDataFromMonth = async (
     startMonth: string,
     includeFollowingPeriods: boolean
 ): Promise<string[]> => {
-    const memberNo = no_anggota.trim();
+    const memberNo = no_anggota.trim().toUpperCase();
     if (!memberNo) throw new Error('Nomor anggota tidak valid.');
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth)) throw new Error('Periode laporan tidak valid.');
 
@@ -466,9 +559,27 @@ export const recalculateMemberFinancialDataFromMonth = async (
                 : `${year}-${String(monthNumber - 1).padStart(2, '0')}`;
             const previousHistoryRef = doc(db, 'keuangan', memberNo, 'history', previousMonth);
             const previousHistorySnap = await getDoc(previousHistoryRef);
-            previousState = previousHistorySnap.exists()
-                ? previousHistorySnap.data() as Keuangan
-                : currentState;
+            if (previousHistorySnap.exists()) {
+                previousState = previousHistorySnap.data() as Keuangan;
+            } else {
+                const seed = await ensureSeedForMonth(memberNo, month);
+                if (seed) {
+                    previousState = buildOpeningFromSeed(seed, memberNo);
+                } else if (!currentState.periode || currentState.periode < month) {
+                    await setSaldoAwalSeed(memberNo, currentState);
+                    const empty = createEmptyKeuangan(memberNo, currentState.nama_angota || '');
+                    empty.akhir_simpanan_pokok = currentState.akhir_simpanan_pokok ?? 0;
+                    empty.akhir_simpanan_wajib = currentState.akhir_simpanan_wajib ?? 0;
+                    empty.akhir_simpanan_sukarela = currentState.akhir_simpanan_sukarela ?? 0;
+                    empty.akhir_simpanan_wisata = currentState.akhir_simpanan_wisata ?? 0;
+                    empty.akhir_pinjaman_berjangka = currentState.akhir_pinjaman_berjangka ?? 0;
+                    empty.akhir_pinjaman_khusus = currentState.akhir_pinjaman_khusus ?? 0;
+                    empty.akhir_pinjaman_niaga = currentState.akhir_pinjaman_niaga ?? 0;
+                    previousState = empty;
+                } else {
+                    previousState = createEmptyKeuangan(memberNo, currentState.nama_angota || '');
+                }
+            }
         }
 
         latestState = buildHistoryFromLogs(previousState, logsByMonth.get(month)!);

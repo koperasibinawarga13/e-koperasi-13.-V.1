@@ -8,7 +8,7 @@ import ProgressBar from '../../components/ProgressBar';
 import Modal from '../../components/Modal';
 import { UploadIcon, TrashIcon, DownloadIcon, ChevronDownIcon } from '../../components/icons/Icons';
 import { batchUpsertAnggota } from '../../services/anggotaService';
-import { batchUpsertKeuangan, batchProcessTransaksiBulanan, getUploadHistory, deleteUploadSession, deleteMonthlyReport, rebuildUploadHistory, getKeuangan, resetAllFinancialData, MonthUploadHistory } from '../../services/keuanganService';
+import { batchUpsertKeuangan, batchProcessTransaksiBulanan, getUploadHistory, deleteUploadSession, deleteMonthlyReport, rebuildUploadHistory, getKeuangan, resetAllFinancialData, rebuildFinancialData, setSaldoAwalSeed, MonthUploadHistory } from '../../services/keuanganService';
 import { Anggota, Keuangan, TransaksiBulanan } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
@@ -178,6 +178,7 @@ const AdminUpload: React.FC = () => {
     const [isHistoryLoading, setIsHistoryLoading] = useState(true);
     const [isDeleting, setIsDeleting] = useState<string | null>(null);
     const [isRebuilding, setIsRebuilding] = useState(false);
+    const [isRebuildingFinancial, setIsRebuildingFinancial] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
@@ -312,6 +313,10 @@ const AdminUpload: React.FC = () => {
             if (keuanganList.length === 0) throw new Error("File tidak berisi data keuangan yang valid.");
             
             await batchUpsertKeuangan(keuanganList);
+            // Simpan saldo awal sebagai seed agar rebuild bulanan tidak kehilangan saldo pembuka.
+            for (const k of keuanganList) {
+                await setSaldoAwalSeed(k.no_anggota, k);
+            }
             alert('Data awal keuangan berhasil diunggah dan semua saldo akhir telah dihitung ulang oleh sistem.');
         } catch (err: any) {
             alert(`Gagal memproses file: ${err.message}`);
@@ -427,9 +432,7 @@ const AdminUpload: React.FC = () => {
     const handleRebuildHistory = async () => {
         setIsRebuilding(true);
         try {
-            // Rebuild upload history index and then fully recompute financial data
             await rebuildUploadHistory();
-            // Note: do not automatically recalculate all here to avoid long blocking operation
         } catch (error) {
             console.error("Failed to rebuild history:", error);
         }
@@ -445,7 +448,19 @@ const AdminUpload: React.FC = () => {
         }
     };
 
-    
+    const handleRebuildFinancial = async () => {
+        setIsRebuildingFinancial(true);
+        try {
+            await rebuildFinancialData();
+            setUploadHistory(await getUploadHistory());
+            alert('Rekalkulasi semua data keuangan selesai.');
+        } catch (error) {
+            console.error('Failed to rebuild financial data:', error);
+            alert('Gagal melakukan rekalkulasi. Silakan coba lagi.');
+        } finally {
+            setIsRebuildingFinancial(false);
+        }
+    };
 
     const handleDownloadReport = async () => {
         setIsDownloading(true);
@@ -593,6 +608,14 @@ const AdminUpload: React.FC = () => {
                         title="Pindai data lama dan perbaiki riwayat jika ada yang tidak muncul."
                     >
                         {isRebuilding ? 'Memindai...' : 'Pindai & Perbaiki Riwayat'}
+                    </button>
+                    <button
+                        onClick={handleRebuildFinancial}
+                        disabled={isRebuildingFinancial}
+                        className="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 ml-2"
+                        title="Hitung ulang semua data keuangan dari riwayat upload."
+                    >
+                        {isRebuildingFinancial ? 'Menghitung...' : 'Rekalkulasi Semua Data'}
                     </button>
                 </div>
                 {isHistoryLoading ? (

@@ -253,23 +253,6 @@ const AdminRiwayatTransaksi: React.FC = () => {
                          <button onClick={handleSync} disabled={isSyncing} className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 disabled:bg-zinc-700 whitespace-nowrap">
                             {isSyncing ? 'Menyinkronkan...' : 'Sinkronisasi Riwayat'}
                         </button>
-                        <div className="flex items-center gap-2">
-                            <select
-                                value={selectedMonth}
-                                onChange={(e) => setSelectedMonth(e.target.value)}
-                                className="bg-zinc-800 rounded-lg px-3 py-2 text-dark focus:ring-1 focus:ring-primary"
-                            >
-                                <option value="">Pilih Periode</option>
-                                <option value="ALL">Semua Periode</option>
-                                {availableMonths.map(m => (
-                                    <option key={m} value={m}>{new Date(`${m}-02`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</option>
-                                ))}
-                            </select>
-                            <button onClick={handleRecalculatePeriod} disabled={!selectedMonth || isRecalculatingPeriod} className="bg-amber-500 text-black px-4 py-2 rounded-lg font-semibold hover:bg-amber-400 disabled:bg-zinc-700 disabled:text-white whitespace-nowrap">
-                                {isRecalculatingPeriod ? 'Memproses...' : 'Update & Rekalkulasi Periode'}
-                            </button>
-                        </div>
-                        <p className="text-xs text-gray-text sm:text-right">Gunakan untuk menambah riwayat yang hilang atau mengulang perhitungan keseluruhan.</p>
                     </div>
                 </div>
                  {syncMessage && (
