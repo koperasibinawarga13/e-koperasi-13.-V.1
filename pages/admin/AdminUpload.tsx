@@ -8,7 +8,7 @@ import ProgressBar from '../../components/ProgressBar';
 import Modal from '../../components/Modal';
 import { UploadIcon, TrashIcon, DownloadIcon, ChevronDownIcon } from '../../components/icons/Icons';
 import { batchUpsertAnggota } from '../../services/anggotaService';
-import { batchUpsertKeuangan, batchProcessTransaksiBulanan, getUploadHistory, deleteUploadSession, deleteMonthlyReport, rebuildUploadHistory, getKeuangan, resetAllFinancialData, rebuildFinancialData, setSaldoAwalSeed, MonthUploadHistory } from '../../services/keuanganService';
+import { batchUpsertKeuangan, batchProcessTransaksiBulanan, getUploadHistory, deleteUploadSession, deleteMonthlyReport, rebuildUploadHistory, getKeuangan, resetAllFinancialData, setSaldoAwalSeed, MonthUploadHistory } from '../../services/keuanganService';
 import { Anggota, Keuangan, TransaksiBulanan } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
@@ -178,7 +178,6 @@ const AdminUpload: React.FC = () => {
     const [isHistoryLoading, setIsHistoryLoading] = useState(true);
     const [isDeleting, setIsDeleting] = useState<string | null>(null);
     const [isRebuilding, setIsRebuilding] = useState(false);
-    const [isRebuildingFinancial, setIsRebuildingFinancial] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
@@ -448,20 +447,6 @@ const AdminUpload: React.FC = () => {
         }
     };
 
-    const handleRebuildFinancial = async () => {
-        setIsRebuildingFinancial(true);
-        try {
-            await rebuildFinancialData();
-            setUploadHistory(await getUploadHistory());
-            alert('Rekalkulasi semua data keuangan selesai.');
-        } catch (error) {
-            console.error('Failed to rebuild financial data:', error);
-            alert('Gagal melakukan rekalkulasi. Silakan coba lagi.');
-        } finally {
-            setIsRebuildingFinancial(false);
-        }
-    };
-
     const handleDownloadReport = async () => {
         setIsDownloading(true);
         try {
@@ -608,14 +593,6 @@ const AdminUpload: React.FC = () => {
                         title="Pindai data lama dan perbaiki riwayat jika ada yang tidak muncul."
                     >
                         {isRebuilding ? 'Memindai...' : 'Pindai & Perbaiki Riwayat'}
-                    </button>
-                    <button
-                        onClick={handleRebuildFinancial}
-                        disabled={isRebuildingFinancial}
-                        className="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 ml-2"
-                        title="Hitung ulang semua data keuangan dari riwayat upload."
-                    >
-                        {isRebuildingFinancial ? 'Menghitung...' : 'Rekalkulasi Semua Data'}
                     </button>
                 </div>
                 {isHistoryLoading ? (

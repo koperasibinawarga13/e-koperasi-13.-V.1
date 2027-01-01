@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import Header from '../../components/Header';
 import StatCard from '../../components/StatCard';
 import { CreditCardIcon, ChartBarIcon, DownloadIcon } from '../../components/icons/Icons';
-import { getKeuangan, getKeuanganByNoAnggota, getUploadedMonths, getLaporanBulananForAll, recalculateMemberFinancialDataFromMonth } from '../../services/keuanganService';
+import { getKeuangan, getKeuanganByNoAnggota, getUploadedMonths, getLaporanBulananForAll, recalculateMemberFinancialDataFromMonth, rebuildFinancialData } from '../../services/keuanganService';
 import { Keuangan } from '../../types';
 import TablePagination from '../../components/TablePagination';
 
@@ -20,24 +20,43 @@ const AdminLaporan: React.FC = () => {
     const [sortOption, setSortOption] = useState('no_anggota_asc');
     const [recalculatingMember, setRecalculatingMember] = useState<string | null>(null);
     const [recalculationNotice, setRecalculationNotice] = useState<{ memberNo: string; type: 'success' | 'error' | 'info'; text: string } | null>(null);
+    const [isRebuildingAll, setIsRebuildingAll] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
 
+
+    const loadReportData = async () => {
+        const [data, months] = await Promise.all([
+            getKeuangan(),
+            getUploadedMonths()
+        ]);
+        // Default sort data by no_anggota in ascending order
+        const sortedData = data.sort((a, b) => a.no_anggota.localeCompare(b.no_anggota));
+        setKeuanganList(sortedData);
+        setAvailableMonths(['latest', ...months]);
+    };
 
     useEffect(() => {
         const fetchData = async () => {
             setIsLoading(true);
-            const [data, months] = await Promise.all([
-                getKeuangan(),
-                getUploadedMonths()
-            ]);
-            // Default sort data by no_anggota in ascending order
-            const sortedData = data.sort((a, b) => a.no_anggota.localeCompare(b.no_anggota));
-            setKeuanganList(sortedData);
-            setAvailableMonths(['latest', ...months]);
+            await loadReportData();
             setIsLoading(false);
         };
         fetchData();
     }, []);
+
+    const handleRebuildAll = async () => {
+        setIsRebuildingAll(true);
+        try {
+            await rebuildFinancialData();
+            await loadReportData();
+            alert('Rekalkulasi semua data keuangan selesai.');
+        } catch (error) {
+            console.error('Failed to rebuild financial data:', error);
+            alert('Gagal melakukan rekalkulasi. Silakan coba lagi.');
+        } finally {
+            setIsRebuildingAll(false);
+        }
+    };
 
     const handleRecalculateMember = async (item: Keuangan) => {
         const period = selectedMonth === 'latest' ? item.periode : selectedMonth;
@@ -344,6 +363,14 @@ const AdminLaporan: React.FC = () => {
                              {availableMonths.length > 0 ? availableMonths.map(renderMonthOption) : <option>Memuat...</option>}
                         </select>
                          <button
+                            onClick={handleRebuildAll}
+                            disabled={isRebuildingAll || isLoading}
+                            className="btn-primary flex items-center justify-center gap-2"
+                            title="Hitung ulang semua data keuangan dari seluruh transaksi (upload, input manual, dan edit)."
+                        >
+                            {isRebuildingAll ? 'Menghitung...' : 'Rekalkulasi Semua Data'}
+                        </button>
+                        <button
                             onClick={handleDownload}
                             disabled={isDownloading || isLoading}
                             className="btn-success flex items-center justify-center gap-2"
