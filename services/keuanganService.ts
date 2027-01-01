@@ -578,13 +578,16 @@ export const recalculateMemberFinancialDataFromMonth = async (
         collection(db, 'transaksi_logs'),
         where('no_anggota', '==', memberNo)
     ));
-    const memberLogs = logSnapshot.docs
+    const allMemberLogs = logSnapshot.docs
         .map(logDoc => ({ ...(logDoc.data() as TransaksiLog), id: logDoc.id }))
-        .filter(log =>
-            /^\d{4}-(0[1-9]|1[0-2])$/.test(log.periode) &&
-            log.periode >= startMonth &&
-            (includeFollowingPeriods || log.periode === startMonth)
-        );
+        .filter(log => /^\d{4}-(0[1-9]|1[0-2])$/.test(log.periode));
+    const earliestMemberPeriod = allMemberLogs
+        .map(log => log.periode)
+        .sort((a, b) => a.localeCompare(b))[0];
+    const memberLogs = allMemberLogs.filter(log =>
+        log.periode >= startMonth &&
+        (includeFollowingPeriods || log.periode === startMonth)
+    );
     const uploadLogs = dedupeLogsForRebuild(memberLogs);
 
     const logsByMonth = new Map<string, TransaksiLog[]>();
@@ -617,6 +620,11 @@ export const recalculateMemberFinancialDataFromMonth = async (
             const previousHistorySnap = await getDoc(previousHistoryRef);
             if (previousHistorySnap.exists()) {
                 previousState = previousHistorySnap.data() as Keuangan;
+            } else if (month === earliestMemberPeriod) {
+                // The member's earliest month is the baseline. Its log already holds the
+                // opening position, so an old stored seed must not be added on top.
+                previousState = createEmptyKeuangan(memberNo, currentState.nama_angota || '');
+                batch.set(getSeedDocRef(memberNo), previousState);
             } else {
                 const seed = await ensureSeedForMonth(memberNo, month);
                 if (seed) {
