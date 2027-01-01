@@ -310,58 +310,46 @@ const buildHistoryFromLogs = (prevData: Keuangan, logs: TransaksiLog[]): Keuanga
 
 const normalizeMemberKey = (value?: string) => String(value || '').trim().toUpperCase();
 
-const isSameTransactionValues = (a: Partial<TransaksiBulanan>, b: Partial<TransaksiBulanan>): boolean =>
-    transaksiFields.every(field => Number((a as any)[field] || 0) === Number((b as any)[field] || 0));
-
 const getLogTimeMs = (log: TransaksiLog): number => {
     const time = new Date(log.log_time || '').getTime();
     return Number.isFinite(time) ? time : 0;
 };
 
-// Rebuilds must count uploads, manual inputs and edits. Older manual inputs saved the
-// same transaction twice (an UPLOAD BULANAN log and an INPUT BARU log), so drop the
-// duplicate copy and keep one value per transaction.
+// Rebuilds must count uploads, manual inputs and edits. The app stores one monthly
+// record per member, but re-uploads, old manual input and edits can leave more than
+// one log for the same member and month. Summing them doubled the numbers, so keep
+// only the original record (earliest log_time); later copies are ignored.
 const dedupeLogsForRebuild = (logs: TransaksiLog[]): TransaksiLog[] => {
-    const uploadLogs = logs.filter(log => log.type === 'UPLOAD BULANAN');
-    const droppedUploadIds = new Set<string>();
-    const usedUploadIds = new Set<string>();
-    const result: TransaksiLog[] = [];
-    const windowMs = 5 * 60 * 1000;
+    const groups = new Map<string, TransaksiLog[]>();
 
     for (const log of logs) {
-        if (log.type === 'UPLOAD BULANAN') continue;
-
-        const logTime = getLogTimeMs(log);
-        const pair = uploadLogs.find(upload =>
-            !usedUploadIds.has(upload.id) &&
-            normalizeMemberKey(upload.no_anggota) === normalizeMemberKey(log.no_anggota) &&
-            upload.periode === log.periode &&
-            Math.abs(getLogTimeMs(upload) - logTime) < windowMs
-        );
-
-        if (pair) {
-            usedUploadIds.add(pair.id);
-            if (log.type === 'EDIT') {
-                // The edit is the newer value; skip the stale upload copy.
-                droppedUploadIds.add(pair.id);
-                result.push(log);
-                continue;
-            }
-            if (isSameTransactionValues(pair, log)) {
-                // Exact duplicate created by the old manual input flow: keep the upload log only.
-                continue;
-            }
-        }
-
-        result.push(log);
+        const memberKey = normalizeMemberKey(log.no_anggota);
+        if (!memberKey) continue;
+        const key = `${memberKey}|${log.periode}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(log);
     }
 
-    uploadLogs.forEach(upload => {
-        if (!droppedUploadIds.has(upload.id)) result.push(upload);
-    });
+    const result: TransaksiLog[] = [];
+    for (const group of groups.values()) {
+        group.sort((a, b) => getLogTimeMs(a) - getLogTimeMs(b));
+        result.push(group[0]);
+    }
 
     return result;
 };
+
+const seedOpeningValues = (seed: Keuangan): number[] => [
+    seed.akhir_simpanan_pokok ?? 0,
+    seed.akhir_simpanan_wajib ?? 0,
+    seed.akhir_simpanan_sukarela ?? 0,
+    seed.akhir_simpanan_wisata ?? 0,
+    seed.akhir_pinjaman_berjangka ?? 0,
+    seed.akhir_pinjaman_khusus ?? 0,
+    seed.akhir_pinjaman_niaga ?? 0,
+].map(value => Number(value) || 0);
+
+const isSeedSane = (seed: Keuangan): boolean => seedOpeningValues(seed).every(value => value >= 0);
 
 const getSeedDocRef = (no_anggota: string) => doc(db, 'keuangan', no_anggota, 'seed', 'initial');
 
@@ -386,7 +374,7 @@ export const setSaldoAwalSeed = async (no_anggota: string, data: Keuangan): Prom
 
 const ensureSeedForMonth = async (no_anggota: string, firstMonth: string): Promise<Keuangan | null> => {
     const existingSeed = await getSaldoAwalSeed(no_anggota);
-    if (existingSeed) return existingSeed;
+    if (existingSeed) return isSeedSane(existingSeed) ? existingSeed : null;
 
     // Try to derive seed from the earliest existing history document.
     try {
@@ -411,6 +399,7 @@ const ensureSeedForMonth = async (no_anggota: string, firstMonth: string): Promi
                     akhir_pinjaman_khusus: firstHistory.awal_pinjaman_khusus ?? 0,
                     akhir_pinjaman_niaga: firstHistory.awal_pinjaman_niaga ?? 0,
                 } as Keuangan;
+                if (!isSeedSane(seed)) return null;
                 await setSaldoAwalSeed(no_anggota, seed);
                 return seed;
             }
@@ -452,6 +441,7 @@ const buildOpeningFromSeed = (seed: Keuangan, no_anggota: string): Keuangan => {
 export const rebuildFinancialData = async (): Promise<void> => {
     const months = await getUploadedMonths();
     const sortedMonths = [...months].sort((a, b) => a.localeCompare(b));
+    const baselineMonth = sortedMonths[0];
     const latestState = new Map<string, Keuangan>();
 
     for (const month of sortedMonths) {
@@ -476,6 +466,11 @@ export const rebuildFinancialData = async (): Promise<void> => {
                 const prevHistorySnap = await getDoc(prevHistoryDocRef);
                 if (prevHistorySnap.exists()) {
                     prevState = prevHistorySnap.data() as Keuangan;
+                } else if (month === baselineMonth) {
+                    // The earliest month is the baseline. Its log already holds the opening
+                    // position, so an old stored seed must not be added on top. Reset it.
+                    prevState = createEmptyKeuangan(no_anggota);
+                    batch.set(getSeedDocRef(no_anggota), prevState);
                 } else {
                     const seed = await ensureSeedForMonth(no_anggota, month);
                     if (seed) {
@@ -509,6 +504,7 @@ export const rebuildFinancialDataFromMonth = async (startMonth: string): Promise
     const months = await getUploadedMonths();
     const filtered = months.filter(m => m >= startMonth).sort((a, b) => a.localeCompare(b));
     if (filtered.length === 0) return;
+    const baselineMonth = filtered[0];
 
     const latestState = new Map<string, Keuangan>();
 
@@ -535,6 +531,11 @@ export const rebuildFinancialDataFromMonth = async (startMonth: string): Promise
                 const prevHistorySnap = await getDoc(prevHistoryDocRef);
                 if (prevHistorySnap.exists()) {
                     prevState = prevHistorySnap.data() as Keuangan;
+                } else if (month === baselineMonth) {
+                    // The earliest month is the baseline. Its log already holds the opening
+                    // position, so an old stored seed must not be added on top. Reset it.
+                    prevState = createEmptyKeuangan(no_anggota);
+                    batch.set(getSeedDocRef(no_anggota), prevState);
                 } else {
                     const seed = await ensureSeedForMonth(no_anggota, month);
                     if (seed) {
