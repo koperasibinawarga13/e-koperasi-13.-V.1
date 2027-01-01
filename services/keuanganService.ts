@@ -308,6 +308,61 @@ const buildHistoryFromLogs = (prevData: Keuangan, logs: TransaksiLog[]): Keuanga
     } as Keuangan;
 };
 
+const normalizeMemberKey = (value?: string) => String(value || '').trim().toUpperCase();
+
+const isSameTransactionValues = (a: Partial<TransaksiBulanan>, b: Partial<TransaksiBulanan>): boolean =>
+    transaksiFields.every(field => Number((a as any)[field] || 0) === Number((b as any)[field] || 0));
+
+const getLogTimeMs = (log: TransaksiLog): number => {
+    const time = new Date(log.log_time || '').getTime();
+    return Number.isFinite(time) ? time : 0;
+};
+
+// Rebuilds must count uploads, manual inputs and edits. Older manual inputs saved the
+// same transaction twice (an UPLOAD BULANAN log and an INPUT BARU log), so drop the
+// duplicate copy and keep one value per transaction.
+const dedupeLogsForRebuild = (logs: TransaksiLog[]): TransaksiLog[] => {
+    const uploadLogs = logs.filter(log => log.type === 'UPLOAD BULANAN');
+    const droppedUploadIds = new Set<string>();
+    const usedUploadIds = new Set<string>();
+    const result: TransaksiLog[] = [];
+    const windowMs = 5 * 60 * 1000;
+
+    for (const log of logs) {
+        if (log.type === 'UPLOAD BULANAN') continue;
+
+        const logTime = getLogTimeMs(log);
+        const pair = uploadLogs.find(upload =>
+            !usedUploadIds.has(upload.id) &&
+            normalizeMemberKey(upload.no_anggota) === normalizeMemberKey(log.no_anggota) &&
+            upload.periode === log.periode &&
+            Math.abs(getLogTimeMs(upload) - logTime) < windowMs
+        );
+
+        if (pair) {
+            usedUploadIds.add(pair.id);
+            if (log.type === 'EDIT') {
+                // The edit is the newer value; skip the stale upload copy.
+                droppedUploadIds.add(pair.id);
+                result.push(log);
+                continue;
+            }
+            if (isSameTransactionValues(pair, log)) {
+                // Exact duplicate created by the old manual input flow: keep the upload log only.
+                continue;
+            }
+        }
+
+        result.push(log);
+    }
+
+    uploadLogs.forEach(upload => {
+        if (!droppedUploadIds.has(upload.id)) result.push(upload);
+    });
+
+    return result;
+};
+
 const getSeedDocRef = (no_anggota: string) => doc(db, 'keuangan', no_anggota, 'seed', 'initial');
 
 export const getSaldoAwalSeed = async (no_anggota: string): Promise<Keuangan | null> => {
@@ -400,12 +455,12 @@ export const rebuildFinancialData = async (): Promise<void> => {
     const latestState = new Map<string, Keuangan>();
 
     for (const month of sortedMonths) {
-        const allLogs = await getLogsByPeriod(month);
-        const uploadLogs = allLogs.filter(log => log.type === 'UPLOAD BULANAN');
+        const allLogs = dedupeLogsForRebuild(await getLogsByPeriod(month));
         const logsByMember = new Map<string, TransaksiLog[]>();
 
-        uploadLogs.forEach((log) => {
-            const key = String(log.no_anggota || '').trim().toUpperCase();
+        allLogs.forEach((log) => {
+            const key = normalizeMemberKey(log.no_anggota);
+            if (!key) return;
             if (!logsByMember.has(key)) logsByMember.set(key, []);
             logsByMember.get(key)!.push({ ...log, no_anggota: key } as TransaksiLog);
         });
@@ -458,12 +513,12 @@ export const rebuildFinancialDataFromMonth = async (startMonth: string): Promise
     const latestState = new Map<string, Keuangan>();
 
     for (const month of filtered) {
-        const allLogs = await getLogsByPeriod(month);
-        const uploadLogs = allLogs.filter(log => log.type === 'UPLOAD BULANAN');
+        const allLogs = dedupeLogsForRebuild(await getLogsByPeriod(month));
         const logsByMember = new Map<string, TransaksiLog[]>();
 
-        uploadLogs.forEach((log) => {
-            const key = String(log.no_anggota || '').toUpperCase();
+        allLogs.forEach((log) => {
+            const key = normalizeMemberKey(log.no_anggota);
+            if (!key) return;
             if (!logsByMember.has(key)) logsByMember.set(key, []);
             // ensure the log uses normalized no_anggota
             logsByMember.get(key)!.push({ ...log, no_anggota: key } as TransaksiLog);
@@ -522,14 +577,14 @@ export const recalculateMemberFinancialDataFromMonth = async (
         collection(db, 'transaksi_logs'),
         where('no_anggota', '==', memberNo)
     ));
-    const uploadLogs = logSnapshot.docs
+    const memberLogs = logSnapshot.docs
         .map(logDoc => ({ ...(logDoc.data() as TransaksiLog), id: logDoc.id }))
         .filter(log =>
-            log.type === 'UPLOAD BULANAN' &&
             /^\d{4}-(0[1-9]|1[0-2])$/.test(log.periode) &&
             log.periode >= startMonth &&
             (includeFollowingPeriods || log.periode === startMonth)
         );
+    const uploadLogs = dedupeLogsForRebuild(memberLogs);
 
     const logsByMonth = new Map<string, TransaksiLog[]>();
     uploadLogs.forEach(log => {

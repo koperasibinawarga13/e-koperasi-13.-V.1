@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import { getAnggotaByNo } from '../../services/anggotaService';
 import { batchProcessTransaksiBulanan, correctPastTransaction } from '../../services/keuanganService';
-import { createLog, getLogById } from '../../services/transaksiLogService';
+import { getLogById } from '../../services/transaksiLogService';
 import { TransaksiBulanan } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { PrintIcon, PlusIcon, PencilIcon, ClockIcon } from '../../components/icons/Icons';
@@ -174,8 +174,7 @@ const AdminTransaksi: React.FC = () => {
                 // Process new transaction and create log
                 const result = await batchProcessTransaksiBulanan([dataToSubmit], periode);
                 if (result.errorCount > 0) throw new Error(result.errors[0]?.error || 'Terjadi kesalahan.');
-                
-                await createLog({ ...dataToSubmit, periode, type: 'INPUT BARU' });
+
                 setMessage({ type: 'success', text: `Transaksi berhasil disimpan dan data keuangan otomatis direkalkulasi.` });
                 setLastSuccessfulTx(dataToSubmit);
             }
