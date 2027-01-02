@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SiWarga 13">
+  <rect width="512" height="512" fill="#102A4C"/>
+  <g transform="translate(56 56) scale(0.78)">
+    <circle cx="138" cy="226" r="40" fill="#7FB2EE"/>
+    <path d="M138 292c-44 0-80 31-80 70v28h160v-28c0-39-36-70-80-70z" fill="#7FB2EE"/>
+    <circle cx="374" cy="226" r="40" fill="#2DD4BF"/>
+    <path d="M374 292c-44 0-80 31-80 70v28h160v-28c0-39-36-70-80-70z" fill="#2DD4BF"/>
+    <circle cx="256" cy="186" r="54" fill="#FFFFFF"/>
+    <path d="M256 262c-58 0-104 40-104 92v36h208v-36c0-52-46-92-104-92z" fill="#FFFFFF"/>
+    <rect x="146" y="424" width="220" height="26" rx="13" fill="#F5B301"/>
+  </g>
+</svg>

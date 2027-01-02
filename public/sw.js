@@ -1,11 +1,11 @@
-const CACHE_NAME = 'e-koperasi-cache-v50';
+const CACHE_NAME = 'siwarga-13-cache-v51';
 const appUrl = path => new URL(path, self.registration.scope).href;
 
 const STATIC_ASSETS = [
   appUrl(''),
   appUrl('index.html'),
   appUrl('manifest.json'),
-  appUrl('icons/e-koperasi-mark.svg'),
+  appUrl('icons/siwarga-mark.svg'),
   appUrl('icon-192.png'),
   appUrl('icon-512.png'),
   appUrl('icon-192-maskable.png'),
@@ -58,7 +58,7 @@ self.addEventListener('fetch', event => {
           })
           .catch(() => {
             if (req.destination === 'image') {
-              return caches.match(appUrl('icons/e-koperasi-mark.svg')) || caches.match(appUrl('icon-192.png'));
+              return caches.match(appUrl('icons/siwarga-mark.svg')) || caches.match(appUrl('icon-192.png'));
             }
           })
       );

@@ -5,7 +5,7 @@ import { getKeuanganByNoAnggota } from '../../services/keuanganService';
 import { Keuangan, Anggota, PengajuanPinjaman } from '../../types';
 import { getAnggotaById } from '../../services/anggotaService';
 import { addPengajuanPinjaman, getPengajuanPinjamanByNoAnggota, deletePengajuanPinjaman } from '../../services/pinjamanService';
-import { getPengaturanJasa } from '../../services/pengaturanService';
+import { getPengaturanJasa, getPengaturanPinjaman } from '../../services/pengaturanService';
 
 interface SimulasiResult {
     pokokPinjaman: number;
@@ -59,9 +59,13 @@ const AnggotaPinjaman: React.FC = () => {
         const fetchData = async () => {
             setIsLoading(true);
             try {
-                 const jasaSettings = await getPengaturanJasa();
-                if (jasaSettings?.bunga_berjangka) {
-                    setSukuBunga(jasaSettings.bunga_berjangka);
+                const [pinjamanSettings, jasaSettings] = await Promise.all([
+                    getPengaturanPinjaman(),
+                    getPengaturanJasa(),
+                ]);
+                const sukuBungaAktif = pinjamanSettings?.sukuBunga || jasaSettings?.bunga_berjangka;
+                if (sukuBungaAktif) {
+                    setSukuBunga(sukuBungaAktif);
                 }
 
                 if (user?.anggotaId) {

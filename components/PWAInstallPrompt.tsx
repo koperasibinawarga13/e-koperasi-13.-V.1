@@ -19,7 +19,7 @@ const PWAInstallPrompt: React.FC = () => {
         </div>
         <div className="min-w-0 flex-1">
           <p className="pwa-install-eyebrow">Aplikasi PWA Siap Dipasang</p>
-          <p className="mt-1 text-sm font-semibold text-dark">Instal e-Koperasi 13 untuk akses cepat dan aman.</p>
+          <p className="mt-1 text-sm font-semibold text-dark">Instal SiWarga 13 untuk akses cepat dan aman.</p>
         </div>
       </div>
       <div className="mt-4 flex justify-end">

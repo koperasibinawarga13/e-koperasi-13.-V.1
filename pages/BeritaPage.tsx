@@ -70,7 +70,7 @@ const BeritaPage: React.FC = () => {
 
             <main className="public-news-main container mx-auto p-4 md:p-8">
                 <section className="public-news-intro">
-                    <span className="public-news-eyebrow">E-Koperasi 13</span>
+                    <span className="public-news-eyebrow">SiWarga 13</span>
                     <h1>Informasi & Pengumuman</h1>
                     <p>Berita terbaru dan informasi resmi untuk anggota koperasi.</p>
                 </section>

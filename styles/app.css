@@ -3293,3 +3293,507 @@ tbody td {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ===== Halaman baru: Transaksi, Laporan & Buku Kas, SHU & RAT, Pengaturan Koperasi ===== */
+.modal-panel--wide {
+  width: min(100%, 840px);
+}
+
+.kstat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kstat-grid.k2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kstat-grid.kstat-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kstat {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.kstat-label {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.kstat-value {
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.kstat-hint {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.kcheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ktable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ktable th,
+.ktable td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ktable th {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ktable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ktable th.num,
+.ktable td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ktable tr.detail-row td {
+  padding: 0;
+  background: #0b1c31;
+}
+
+.kdetail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 20px;
+  padding: 14px 16px;
+}
+
+.kdetail-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--color-border);
+  font-size: 12px;
+}
+
+.kdetail-item > span:first-child {
+  color: var(--color-muted);
+}
+
+.kcard {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.kcard-title {
+  margin: 0 0 4px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.kcard-sub {
+  margin: 0 0 14px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.kform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kform-grid.k2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kfield {
+  min-width: 0;
+}
+
+.kfield label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.kfield input,
+.kfield select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #0b1c31;
+  color: var(--color-text);
+}
+
+.kfield input[type="number"],
+.kfield input.knum {
+  text-align: right;
+}
+
+.ksection-label {
+  margin: 16px 0 8px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.kimpact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid #1d4f7d;
+  border-radius: 10px;
+  background: #0d2744;
+}
+
+.kimpact-item > span {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.kimpact-item strong {
+  color: var(--color-text);
+}
+
+.kimpact .pos {
+  color: var(--color-success);
+}
+
+.kmsg {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.kmsg.success {
+  border: 1px solid #1b5e48;
+  background: #0e3a2d;
+  color: #36c98f;
+}
+
+.kmsg.error {
+  border: 1px solid #6b2634;
+  background: #3a1620;
+  color: #ff6b78;
+}
+
+.kempty {
+  padding: 28px 16px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.kbadge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #0e3a2d;
+  color: #36c98f;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kbadge.amber {
+  background: #3d3214;
+  color: #f6bd4b;
+}
+
+.ktabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ktab {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ktab:hover {
+  border-color: #2b5b8c;
+  color: var(--color-text);
+}
+
+.ktab.is-active {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: #fff;
+}
+
+.kbtn {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kbtn:hover {
+  border-color: #2b5b8c;
+  background: #142a46;
+}
+
+.kbtn.primary {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: #fff;
+}
+
+.kbtn.primary:hover {
+  background: #1258b4;
+}
+
+.kbtn.sm {
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.ksmall {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.kstrong {
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kfill {
+  flex: 1;
+  min-width: 0;
+}
+
+.kreport {
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.kreport-head {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.kreport-head h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.kperiod {
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.kreport-title {
+  margin-top: 8px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.kreport-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.kreport-section {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kreport-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  color: var(--color-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kreport-line span:last-child {
+  white-space: nowrap;
+}
+
+.kreport-line.sub {
+  padding-left: 12px;
+  color: var(--color-muted);
+}
+
+.kreport-line.grand {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-weight: 700;
+}
+
+.kreport-note {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #0b1c31;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.kalokasi-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.kalokasi-item:last-child {
+  border-bottom: 0;
+}
+
+.kcheck-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kcheck-row:last-of-type {
+  border-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .kstat-grid,
+  .kstat-grid.kstat-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kreport-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .kstat-grid,
+  .kstat-grid.k2,
+  .kstat-grid.kstat-grid--3,
+  .kform-grid,
+  .kform-grid.k2,
+  .kimpact {
+    grid-template-columns: 1fr;
+  }
+
+  .kstat-value {
+    font-size: 16px;
+  }
+
+  .kreport {
+    padding: 16px;
+  }
+
+  .ktable th,
+  .ktable td {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+}
+
+@media print {
+  body { background: #fff !important; color: #111 !important; }
+  .app-sidebar, .sidebar-backdrop, .app-topbar, .mobile-menu-toggle, .maintenance-control, .no-print { display: none !important; }
+  .app-main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .page-section, .kreport { padding: 0 !important; border: 0 !important; background: #fff !important; box-shadow: none !important; }
+  .kreport-head h2, .kreport-title, .kreport-line, .kreport-section, .kalokasi-item, .kcard-title { color: #111 !important; }
+  .kperiod, .kreport-line.sub, .ksmall { color: #444 !important; }
+  .ktable th, .ktable td { border-color: #ccc !important; color: #111 !important; }
+  .kreport-note { border-color: #ccc !important; background: #fff !important; color: #333 !important; }
+}

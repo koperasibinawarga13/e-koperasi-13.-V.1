@@ -6,7 +6,6 @@ import {
   Calculator,
   ChartNoAxesCombined,
   ChevronDown,
-  Clock3,
   FileSpreadsheet,
   FileClock,
   LayoutDashboard,
@@ -20,7 +19,6 @@ import {
   WalletCards,
   Newspaper,
   X,
-  Upload,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '../types';
@@ -43,7 +41,6 @@ const transactionMenu: NavItem = {
   icon: <Banknote size={19} />,
   children: [
     { to: '/admin/transaksi', label: 'Input Transaksi', icon: <Banknote size={17} /> },
-    { to: '/admin/riwayat-transaksi', label: 'Riwayat Transaksi', icon: <Clock3 size={17} /> },
     { to: '/admin/rekap-transaksi', label: 'Rekap Transaksi Manual', icon: <FileSpreadsheet size={17} /> },
   ],
 };
@@ -54,14 +51,15 @@ const standardAdminGroups: NavGroup[] = [
     label: 'Pengelolaan',
     items: [
       { to: '/admin/anggota', label: 'Data Anggota', icon: <UsersRound size={19} /> },
-      { to: '/admin/upload', label: 'Upload Data', icon: <Upload size={19} /> },
     ],
   },
   {
     label: 'Keuangan',
     items: [
       transactionMenu,
-      { to: '/admin/laporan', label: 'Laporan', icon: <ChartNoAxesCombined size={19} /> },
+      { to: '/admin/laporan', label: 'Laporan Anggota', icon: <ChartNoAxesCombined size={19} /> },
+      { to: '/admin/laporan-kas', label: 'Laporan & Buku Kas', icon: <FileSpreadsheet size={19} /> },
+      { to: '/admin/shu-rat', label: 'SHU & RAT', icon: <Calculator size={19} /> },
       { to: '/admin/pinjaman', label: 'Pengajuan Pinjaman', icon: <WalletCards size={19} /> },
     ],
   },
@@ -78,10 +76,10 @@ const privilegedAdminGroups: NavGroup[] = [
         label: 'Pengaturan',
         icon: <Settings size={19} />,
         children: [
+          { to: '/admin/pengaturan-koperasi', label: 'Koperasi & SHU', icon: <Settings size={17} /> },
           { to: '/admin/pengaturan-admin', label: 'Akun Admin', icon: <UsersRound size={17} /> },
           { to: '/admin/pengaturan-kewajiban', label: 'Kewajiban Anggota', icon: <WalletCards size={17} /> },
           { to: '/admin/pengaturan-pinjaman', label: 'Suku Bunga Pinjaman', icon: <Calculator size={17} /> },
-          { to: '/admin/pengaturan-jasa', label: 'Jasa Persentase', icon: <ChartNoAxesCombined size={17} /> },
         ],
       },
     ],

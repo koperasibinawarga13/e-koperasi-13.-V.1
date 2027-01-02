@@ -6,9 +6,10 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  wide?: boolean;
 }
 
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
+const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, wide = false }) => {
   // FIX: Moved the style injection logic into a useEffect hook.
   // This ensures the code only runs on the client-side (in the browser) after the component mounts,
   // preventing a "document is not defined" error during the server-side build process.
@@ -42,7 +43,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-panel animate-fade-in-up"
+        className={`modal-panel animate-fade-in-up${wide ? ' modal-panel--wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

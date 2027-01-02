@@ -797,6 +797,21 @@ export const deleteMonthlyReport = async (monthToDelete: string): Promise<void> 
 };
 
 
+export const getAllHistoryLaporan = async (): Promise<Keuangan[]> => {
+    try {
+        const snapshot = await getDocs(collectionGroup(db, 'history'));
+        return snapshot.docs
+            .map(doc => {
+                const data = doc.data() as Keuangan;
+                return { ...data, periode: data.periode || doc.id };
+            })
+            .filter(data => data.no_anggota && /^\d{4}-\d{2}$/.test(data.periode || ''));
+    } catch (error) {
+        console.error('Error fetching all history reports:', error);
+        return [];
+    }
+};
+
 export const getAvailableLaporanMonths = async (no_anggota: string): Promise<string[]> => {
     try {
         const historyCollectionRef = collection(db, 'keuangan', no_anggota, 'history');

@@ -1,14 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
-import { Anggota } from '../../types';
-import { PlusIcon, PencilIcon, TrashIcon, UploadIcon, SwitchHorizontalIcon, UserCircleIcon } from '../../components/icons/Icons';
+import { Anggota, Keuangan } from '../../types';
+import { PlusIcon, PencilIcon, TrashIcon, SwitchHorizontalIcon, UserCircleIcon } from '../../components/icons/Icons';
 import Modal from '../../components/Modal';
 import AnggotaForm from '../../components/AnggotaForm';
 import TablePagination from '../../components/TablePagination';
 import { getAnggota, addAnggota, updateAnggota, deleteAnggota, migrateAnggotaStatus, deleteAllAnggota } from '../../services/anggotaService';
+import { getKeuanganByNoAnggota, getHistoryByAnggota } from '../../services/keuanganService';
+import { hitungJumlahSetoran, num, periodeLabel, rupiah, txLines } from '../../lib/koperasiCalc';
 
 const STATUS_PREFIXES = ['AK', 'PB', 'WL', 'TT'];
+const STATUS_PREFIX_DESC: Record<string, string> = {
+    AK: 'Pegawai Aktif',
+    PB: 'Purna Bakti',
+    WL: 'Warga Luar',
+    TT: 'Titipan',
+};
 const PAGE_SIZE = 10;
 
 type MemberStatusFilter = 'all' | 'active' | 'unregistered' | 'inactive';
@@ -26,7 +33,12 @@ const AdminAnggota: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedAnggota, setSelectedAnggota] = useState<Anggota | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const navigate = useNavigate();
+
+    // State for detail modal
+    const [detailMember, setDetailMember] = useState<Anggota | null>(null);
+    const [detailKeuangan, setDetailKeuangan] = useState<Keuangan | null>(null);
+    const [detailHistory, setDetailHistory] = useState<Keuangan[]>([]);
+    const [detailLoading, setDetailLoading] = useState(false);
     
     // State for status change modal
     const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -62,6 +74,25 @@ const AdminAnggota: React.FC = () => {
         setIsModalOpen(true);
     };
     
+    const openDetail = async (anggota: Anggota) => {
+        setDetailMember(anggota);
+        setDetailKeuangan(null);
+        setDetailHistory([]);
+        setDetailLoading(true);
+        try {
+            const [keuangan, history] = await Promise.all([
+                getKeuanganByNoAnggota(anggota.no_anggota),
+                getHistoryByAnggota(anggota.no_anggota),
+            ]);
+            setDetailKeuangan(keuangan);
+            setDetailHistory(history);
+        } catch (error) {
+            console.error('Gagal memuat rincian anggota:', error);
+        } finally {
+            setDetailLoading(false);
+        }
+    };
+
     const handleDelete = async (id: string) => {
         if(window.confirm('Apakah Anda yakin ingin menghapus anggota ini?')) {
             await deleteAnggota(id);
@@ -320,14 +351,6 @@ const AdminAnggota: React.FC = () => {
                     <TrashIcon className="w-5 h-5" />
                     Hapus Semua
                 </button>
-                <button
-                    type="button"
-                    onClick={() => navigate('/admin/upload')}
-                    className="btn-secondary flex items-center gap-2"
-                >
-                    <UploadIcon className="w-5 h-5" />
-                    Unggah Data
-                </button>
             </div>
         </div>
         <div className="table-shell">
@@ -368,6 +391,7 @@ const AdminAnggota: React.FC = () => {
                             </td>
                             <td className="px-4 py-4 sm:px-6">
                                 <div className="member-row-actions">
+                                    <button type="button" onClick={() => openDetail(anggota)} className="kbtn sm" title="Lihat rincian" aria-label={`Lihat rincian ${anggota.nama}`}>Lihat</button>
                                     <button onClick={() => handleEdit(anggota)} className="icon-action-button" title="Edit Anggota" aria-label={`Edit ${anggota.nama}`}><PencilIcon className="w-5 h-5"/></button>
                                     <button onClick={() => handleStatusChangeClick(anggota)} className="icon-action-button" title="Ubah Status Kepegawaian" aria-label={`Ubah status ${anggota.nama}`}><SwitchHorizontalIcon className="w-5 h-5"/></button>
                                     <button onClick={() => handleDelete(anggota.id)} className="icon-action-button icon-action-button--danger" title="Hapus Anggota" aria-label={`Hapus ${anggota.nama}`}><TrashIcon className="w-5 h-5"/></button>
@@ -395,6 +419,113 @@ const AdminAnggota: React.FC = () => {
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={selectedAnggota ? 'Edit Anggota' : 'Tambah Anggota'}>
         <AnggotaForm onSave={handleSave} initialData={selectedAnggota} />
+      </Modal>
+
+      <Modal
+        isOpen={!!detailMember}
+        onClose={() => setDetailMember(null)}
+        title={detailMember?.nama || 'Rincian Anggota'}
+        wide
+      >
+        {detailMember && (() => {
+            const latest: Partial<Keuangan> | null = detailKeuangan || detailHistory[0] || null;
+            const prefix = detailMember.no_anggota.split('-')[0];
+            const statusText = STATUS_PREFIX_DESC[prefix] || detailMember.status || '-';
+            const totalSimpanan = num(latest, 'akhir_simpanan_pokok') + num(latest, 'akhir_simpanan_wajib') + num(latest, 'akhir_simpanan_sukarela') + num(latest, 'akhir_simpanan_wisata');
+            const totalPinjaman = num(latest, 'akhir_pinjaman_berjangka') + num(latest, 'akhir_pinjaman_khusus') + num(latest, 'akhir_pinjaman_niaga');
+            const lastPeriod = latest?.periode || detailHistory[0]?.periode || '';
+            const detailRows: { k: string; v: number }[] = [
+                { k: 'Pokok', v: num(latest, 'akhir_simpanan_pokok') },
+                { k: 'Wajib', v: num(latest, 'akhir_simpanan_wajib') },
+                { k: 'Sukarela', v: num(latest, 'akhir_simpanan_sukarela') },
+                { k: 'Wisata', v: num(latest, 'akhir_simpanan_wisata') },
+            ];
+            const loanRows: { k: string; v: number }[] = [
+                { k: 'Berjangka', v: num(latest, 'akhir_pinjaman_berjangka') },
+                { k: 'Khusus', v: num(latest, 'akhir_pinjaman_khusus') },
+                { k: 'Niaga', v: num(latest, 'akhir_pinjaman_niaga') },
+            ];
+            return (
+                <div>
+                    <div className="ksmall" style={{ marginBottom: 14 }}>
+                        {detailMember.no_anggota} · {statusText}
+                    </div>
+
+                    {detailLoading ? (
+                        <div className="kempty">Memuat rincian keuangan...</div>
+                    ) : (
+                        <>
+                            <div className="kstat-grid k2">
+                                <div className="kstat">
+                                    <div className="kstat-label">Total Simpanan</div>
+                                    <div className="kstat-value">{rupiah(totalSimpanan)}</div>
+                                    <div className="kstat-hint">Per {lastPeriod ? periodeLabel(lastPeriod) : '-'}</div>
+                                </div>
+                                <div className="kstat">
+                                    <div className="kstat-label">Total Pinjaman</div>
+                                    <div className="kstat-value" style={{ color: totalPinjaman > 0 ? '#f6bd4b' : undefined }}>{rupiah(totalPinjaman)}</div>
+                                    <div className="kstat-hint">Sisa pinjaman</div>
+                                </div>
+                            </div>
+
+                            <div className="kstat-grid k2">
+                                <div className="kcard">
+                                    <div className="kcard-title">Rincian Simpanan</div>
+                                    {detailRows.map((r) => (
+                                        <div className="kdetail-item" key={r.k}>
+                                            <span>{r.k}</span>
+                                            <span>{rupiah(r.v)}</span>
+                                        </div>
+                                    ))}
+                                    <div className="kdetail-item" style={{ borderBottom: 0, fontWeight: 700 }}>
+                                        <span>Total</span>
+                                        <span style={{ color: '#36c98f' }}>{rupiah(totalSimpanan)}</span>
+                                    </div>
+                                </div>
+                                <div className="kcard">
+                                    <div className="kcard-title">Rincian Pinjaman</div>
+                                    {loanRows.map((r) => (
+                                        <div className="kdetail-item" key={r.k}>
+                                            <span>{r.k}</span>
+                                            <span>{rupiah(r.v)}</span>
+                                        </div>
+                                    ))}
+                                    <div className="kdetail-item" style={{ borderBottom: 0, fontWeight: 700 }}>
+                                        <span>Total</span>
+                                        <span>{rupiah(totalPinjaman)}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="ksection-label">Riwayat Transaksi</div>
+                            {detailHistory.length === 0 && (
+                                <div className="kempty">Belum ada transaksi tercatat.</div>
+                            )}
+                            {detailHistory.map((h) => {
+                                const lines = txLines(h);
+                                return (
+                                    <div className="kcard" key={h.periode || h.id} style={{ marginBottom: 10 }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+                                            <strong>{periodeLabel(h.periode || '')}</strong>
+                                            <span className="ksmall">Total setoran {rupiah(hitungJumlahSetoran(h))}</span>
+                                        </div>
+                                        {lines.length === 0 && <div className="ksmall">Tidak ada transaksi bulan ini.</div>}
+                                        {lines.map((l) => (
+                                            <div className="kdetail-item" key={l.label}>
+                                                <span>{l.label}</span>
+                                                <span style={{ color: l.arah === 'masuk' ? '#36c98f' : '#ff6b78' }}>
+                                                    {l.arah === 'masuk' ? '+' : '−'} {rupiah(l.amount)}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                );
+                            })}
+                        </>
+                    )}
+                </div>
+            );
+        })()}
       </Modal>
 
       <Modal isOpen={isDeleteAllModalOpen} onClose={closeDeleteAllModal} title="Konfirmasi Hapus Semua Anggota">

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SiWarga 13">
+  <rect width="512" height="512" rx="96" fill="#102A4C"/>
+  <circle cx="164" cy="208" r="34" fill="#7FB2EE"/>
+  <path d="M164 264c-37 0-67 26-67 59v23h134v-23c0-33-30-59-67-59z" fill="#7FB2EE"/>
+  <circle cx="348" cy="208" r="34" fill="#2DD4BF"/>
+  <path d="M348 264c-37 0-67 26-67 59v23h134v-23c0-33-30-59-67-59z" fill="#2DD4BF"/>
+  <circle cx="256" cy="172" r="46" fill="#FFFFFF"/>
+  <path d="M256 236c-49 0-88 34-88 77v33h176v-33c0-43-39-77-88-77z" fill="#FFFFFF"/>
+  <text x="50%" y="436" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-weight="800" font-size="72" fill="#F5B301" letter-spacing="2">SiWarga 13</text>
+</svg>

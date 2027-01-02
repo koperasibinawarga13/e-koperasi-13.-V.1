@@ -1,7 +1,7 @@
 {
-  "name": "E-Koperasi 13",
-  "short_name": "E-Koperasi 13",
-  "description": "Layanan keuangan koperasi digital untuk anggota dan admin.",
+  "name": "SiWarga 13",
+  "short_name": "SiWarga 13",
+  "description": "Layanan keuangan koperasi digital SiWarga 13 untuk anggota dan admin.",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "background_color": "#F4F7FC",
   "theme_color": "#102A4C",
   "icons": [
-    { "src": "icons/e-koperasi-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/siwarga-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
